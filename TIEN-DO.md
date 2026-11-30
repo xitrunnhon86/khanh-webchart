@@ -33,9 +33,13 @@ Exness Partnership API (schema đã lưu ở `exness-api.json`, không commit):
 
 Đã viết: `server/exness_client.py`, lệnh thử `server/check_email.py <email>`.
 
+**Người dùng chọn CÁCH A (2026-11-30):** làm tiếp trên máy, thuê VPS sau.
+Khi chạy thử trên máy: thêm `TEST_EMAILS=` trong .env (danh sách email cho qua, bỏ qua Exness) + biến bật/tắt
+kiểm tra Exness thật (vd `EXNESS_CHECK=0`). Lên VPS ngoài VN thì bật Exness thật và chạy lại check_email.py
+với email khách thật để xác nhận số lot 7 ngày.
+
 **Bước tiếp theo:**
-1. [ĐANG CHỜ NGƯỜI DÙNG] .env đã điền, đăng nhập partner chạy được. Chờ người dùng chạy
-   `server\.venv\Scripts\python.exe server\check_email.py <email khách thật>` để xác nhận số lot 7 ngày đúng.
+1. (Hoãn tới khi có VPS) Xác nhận check_email.py với email khách thật.
    Người dùng lo ngại an toàn tài khoản IB: đã giải thích code chỉ đọc; khuyên bật 2FA cho rút tiền/đổi ví;
    phương án thay thế là tải CSV thủ công.
 2. Máy chủ: `POST /api/login {email}` → kiểm tra Exness → lưu members (SQLite) → cấp token phiên (1 máy);
