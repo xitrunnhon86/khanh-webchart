@@ -46,7 +46,9 @@ Exness Partnership API (schema đã lưu ở `exness-api.json`, không commit):
 
 **Lưu ý mạng:** DNS nhà mạng VN trả `127.0.0.1` cho my.exnessaffiliates.com (bị chặn). Người dùng KHÔNG muốn đổi DNS máy,
 nên `exness_client.py` tự tra địa chỉ trang Exness qua 1.1.1.1/8.8.8.8 (`EXNESS_DNS` trong .env), vẫn kiểm tra HTTPS đúng tên.
-Đã thử: đăng nhập partner OK, email giả → "chưa đăng ký dưới link". Claude tự chạy được check_email.py.
+NHƯNG nhà mạng còn chặn theo tên trang khi bắt tay HTTPS (SNI → bị reset kết nối), nên từ máy ở VN gần như
+luôn lỗi ConnectError (chỉ lọt 1 lần may mắn: đăng nhập partner OK, email giả → "chưa đăng ký dưới link").
+Kết luận: kiểm tra Exness phải chạy trên VPS ngoài VN (hoặc máy bật VPN như Cloudflare WARP).
 
 ## Giai đoạn 3 (chưa làm): đưa lên mạng
 Tên miền ở Cloudflare, giao diện host trên Cloudflare, VPS Windows nối qua Cloudflare Tunnel (`api.<tên miền>`).

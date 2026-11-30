@@ -38,12 +38,24 @@ class _OwnDNS(httpx.AsyncBaseTransport):
         hit = self._cache.get(host)
         if hit and hit[0] > time.time():
             return hit[1]
-        try:
+        ip = None
+        try:  # 1) DNS thường qua 1.1.1.1 / 8.8.8.8
             ans = await self._res.resolve(host, "A")
+            ip = ans[0].to_text()
         except Exception as e:
-            log.warning("DNS riêng không tra được %s (%s), dùng DNS máy", host, type(e).__name__)
+            log.warning("DNS riêng (UDP) không tra được %s: %s", host, type(e).__name__)
+        if not ip:  # 2) dự phòng: DNS qua HTTPS của Cloudflare (nhà mạng khó chặn)
+            try:
+                async with httpx.AsyncClient(timeout=6) as c:
+                    r = await c.get("https://1.1.1.1/dns-query", params={"name": host, "type": "A"},
+                                    headers={"accept": "application/dns-json"})
+                    ip = next((a["data"] for a in r.json().get("Answer", []) if a.get("type") == 1), None)
+            except Exception as e:
+                log.warning("DNS qua HTTPS không tra được %s: %s", host, type(e).__name__)
+        if not ip:
+            log.warning("Dùng DNS của máy cho %s (có thể bị nhà mạng chặn)", host)
             return None
-        ip = ans[0].to_text()
+        log.info("Địa chỉ %s = %s", host, ip)
         self._cache[host] = (time.time() + 600, ip)
         return ip
 
@@ -53,7 +65,12 @@ class _OwnDNS(httpx.AsyncBaseTransport):
         if ip:
             request.url = request.url.copy_with(host=ip)
             request.extensions = {**request.extensions, "sni_hostname": host}
-        return await self._inner.handle_async_request(request)
+        try:
+            return await self._inner.handle_async_request(request)
+        except httpx.HTTPError as e:
+            log.warning("Kết nối %s (%s) lỗi: %s %s", host, ip or "DNS máy", type(e).__name__, e)
+            self._cache.pop(host, None)
+            raise
 
     async def aclose(self):
         await self._inner.aclose()
