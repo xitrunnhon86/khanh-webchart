@@ -44,6 +44,10 @@ Exness Partnership API (schema đã lưu ở `exness-api.json`, không commit):
 4. Kiểm tra lại toàn bộ members mỗi ngày.
 5. Trang quản trị xem khách (và tải CSV nếu cần).
 
+**Lưu ý mạng:** DNS nhà mạng VN trả `127.0.0.1` cho my.exnessaffiliates.com (bị chặn); Chrome vào được nhờ DNS bảo mật.
+Python/máy chủ cần đổi DNS máy sang 1.1.1.1 / 8.8.8.8. VPS nên đặt ngoài Việt Nam (vd Singapore) để khỏi bị chặn.
+Môi trường chạy lệnh của Claude cũng không ra được trang này → người dùng tự chạy lệnh thử.
+
 ## Giai đoạn 3 (chưa làm): đưa lên mạng
 Tên miền ở Cloudflare, giao diện host trên Cloudflare, VPS Windows nối qua Cloudflare Tunnel (`api.<tên miền>`).
 Chưa chốt: tên miền, ngân sách VPS.
