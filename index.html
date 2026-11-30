@@ -350,7 +350,7 @@ let chart,candle,volS,l20,l34,l89;
 function initChart(){
   if(!window.LightweightCharts){$('chart').innerHTML='<div class="libfail">Không tải được thư viện biểu đồ. Kiểm tra mạng rồi tải lại trang.</div>';return false}
   chart=LightweightCharts.createChart($('chart'),{autoSize:true,
-    layout:{background:{type:'solid',color:'#0b0e14'},textColor:C.mute,fontFamily:'Be Vietnam Pro, system-ui, sans-serif',fontSize:12,attributionLogo:false}, // logo ẩn; ghi công TradingView giữ ở chân trang (giấy phép yêu cầu)
+    layout:{background:{type:'solid',color:'#0b0e14'},textColor:C.mute,fontFamily:'Be Vietnam Pro, system-ui, sans-serif',fontSize:11,attributionLogo:false}, // logo ẩn; ghi công TradingView giữ ở chân trang (giấy phép yêu cầu)
     grid:{vertLines:{color:C.grid},horzLines:{color:C.grid}},
     rightPriceScale:{borderColor:'#262d3d',scaleMargins:{top:.12,bottom:.12}},
     timeScale:{borderColor:'#262d3d',timeVisible:true,secondsVisible:false,rightOffset:34},
