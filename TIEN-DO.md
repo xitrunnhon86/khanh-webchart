@@ -34,8 +34,8 @@ Exness Partnership API (schema đã lưu ở `exness-api.json`, không commit):
 Đã viết: `server/exness_client.py`, lệnh thử `server/check_email.py <email>`.
 
 **Bước tiếp theo:**
-1. [ĐANG CHỜ NGƯỜI DÙNG] Điền `EXNESS_PARTNER_LOGIN` / `EXNESS_PARTNER_PASSWORD` vào `server/.env`, chạy
-   `server\.venv\Scripts\python.exe server\check_email.py <email khách>` và gửi ảnh kết quả.
+1. [ĐANG CHỜ NGƯỜI DÙNG] .env đã điền, đăng nhập partner chạy được. Chờ người dùng chạy
+   `server\.venv\Scripts\python.exe server\check_email.py <email khách thật>` để xác nhận số lot 7 ngày đúng.
    Người dùng lo ngại an toàn tài khoản IB: đã giải thích code chỉ đọc; khuyên bật 2FA cho rút tiền/đổi ví;
    phương án thay thế là tải CSV thủ công.
 2. Máy chủ: `POST /api/login {email}` → kiểm tra Exness → lưu members (SQLite) → cấp token phiên (1 máy);
@@ -44,9 +44,9 @@ Exness Partnership API (schema đã lưu ở `exness-api.json`, không commit):
 4. Kiểm tra lại toàn bộ members mỗi ngày.
 5. Trang quản trị xem khách (và tải CSV nếu cần).
 
-**Lưu ý mạng:** DNS nhà mạng VN trả `127.0.0.1` cho my.exnessaffiliates.com (bị chặn); Chrome vào được nhờ DNS bảo mật.
-Python/máy chủ cần đổi DNS máy sang 1.1.1.1 / 8.8.8.8. VPS nên đặt ngoài Việt Nam (vd Singapore) để khỏi bị chặn.
-Môi trường chạy lệnh của Claude cũng không ra được trang này → người dùng tự chạy lệnh thử.
+**Lưu ý mạng:** DNS nhà mạng VN trả `127.0.0.1` cho my.exnessaffiliates.com (bị chặn). Người dùng KHÔNG muốn đổi DNS máy,
+nên `exness_client.py` tự tra địa chỉ trang Exness qua 1.1.1.1/8.8.8.8 (`EXNESS_DNS` trong .env), vẫn kiểm tra HTTPS đúng tên.
+Đã thử: đăng nhập partner OK, email giả → "chưa đăng ký dưới link". Claude tự chạy được check_email.py.
 
 ## Giai đoạn 3 (chưa làm): đưa lên mạng
 Tên miền ở Cloudflare, giao diện host trên Cloudflare, VPS Windows nối qua Cloudflare Tunnel (`api.<tên miền>`).

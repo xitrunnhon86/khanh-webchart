@@ -8,6 +8,7 @@ Tài liệu: my.exnessaffiliates.com/api/schema/
 import asyncio
 import logging
 import os
+import time
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
@@ -19,6 +20,43 @@ BASE = "https://my.exnessaffiliates.com"
 
 class ExnessError(Exception):
     pass
+
+
+class _OwnDNS(httpx.AsyncBaseTransport):
+    """Tra địa chỉ trang Exness qua DNS riêng (vd 1.1.1.1) thay vì DNS nhà mạng (nhà mạng VN chặn trang đối tác).
+    Chỉ ảnh hưởng chương trình này, không đổi cài đặt máy. Vẫn kiểm tra chứng chỉ HTTPS đúng tên trang."""
+
+    def __init__(self, nameservers: list[str]):
+        import dns.asyncresolver
+        self._res = dns.asyncresolver.Resolver(configure=False)
+        self._res.nameservers = nameservers
+        self._res.lifetime = 5
+        self._cache: dict[str, tuple[float, str]] = {}
+        self._inner = httpx.AsyncHTTPTransport()
+
+    async def _ip(self, host: str) -> str | None:
+        hit = self._cache.get(host)
+        if hit and hit[0] > time.time():
+            return hit[1]
+        try:
+            ans = await self._res.resolve(host, "A")
+        except Exception as e:
+            log.warning("DNS riêng không tra được %s (%s), dùng DNS máy", host, type(e).__name__)
+            return None
+        ip = ans[0].to_text()
+        self._cache[host] = (time.time() + 600, ip)
+        return ip
+
+    async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
+        host = request.url.host
+        ip = await self._ip(host)
+        if ip:
+            request.url = request.url.copy_with(host=ip)
+            request.extensions = {**request.extensions, "sni_hostname": host}
+        return await self._inner.handle_async_request(request)
+
+    async def aclose(self):
+        await self._inner.aclose()
 
 
 @dataclass
@@ -39,7 +77,9 @@ class ExnessClient:
         self.days = days if days is not None else int(os.getenv("LOOKBACK_DAYS", "7"))
         self._token = ""
         self._auth_lock = asyncio.Lock()
+        dns_servers = [s.strip() for s in os.getenv("EXNESS_DNS", "1.1.1.1,8.8.8.8").split(",") if s.strip()]
         self._http = httpx.AsyncClient(base_url=BASE, timeout=20,
+                                       transport=_OwnDNS(dns_servers) if dns_servers else None,
                                        headers={"Accept": "application/json", "User-Agent": "kn-trading-chart/1.0"})
 
     async def close(self):
