@@ -1,0 +1,24 @@
+# Bí mật: mật khẩu MT5, Exness partner, khóa Supabase — KHÔNG BAO GIỜ commit
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Nhật ký, file tạm
+*.log
+logs/
+
+# Hệ điều hành / trình soạn thảo
+Thumbs.db
+Desktop.ini
+.DS_Store
+.vscode/
+.idea/
+
+# Cài đặt cục bộ của Claude Code
+.claude/settings.local.json
