@@ -1,0 +1,111 @@
+"""Kết nối MT5: tự kết nối lại khi rớt, đọc nến và giá.
+
+Thư viện MetaTrader5 không an toàn khi nhiều luồng gọi cùng lúc,
+nên mọi lệnh gọi MT5 đều đi qua một khóa (_lock).
+"""
+import logging
+import os
+import threading
+import time
+
+import MetaTrader5 as mt5
+
+log = logging.getLogger("mt5")
+
+# Khung thời gian: tên trên web (giống TFS trong index.html) -> (hằng số MT5, số giây)
+TIMEFRAMES = {
+    "1m": (mt5.TIMEFRAME_M1, 60),
+    "3m": (mt5.TIMEFRAME_M3, 180),
+    "5m": (mt5.TIMEFRAME_M5, 300),
+    "15m": (mt5.TIMEFRAME_M15, 900),
+    "30m": (mt5.TIMEFRAME_M30, 1800),
+    "1h": (mt5.TIMEFRAME_H1, 3600),
+    "4h": (mt5.TIMEFRAME_H4, 14400),
+    "1D": (mt5.TIMEFRAME_D1, 86400),
+}
+
+
+class MT5Error(Exception):
+    pass
+
+
+class MT5Client:
+    def __init__(self, symbols: dict[str, str], tz_offset: int = 0):
+        self.symbols = symbols          # "XAUUSD" -> "XAUUSDm"
+        self.tz_offset = tz_offset      # giờ máy chủ - UTC (giây)
+        self._lock = threading.Lock()
+        self._ok = False
+        self._next_try = 0.0
+
+    # ---------- kết nối ----------
+    def _connect(self) -> bool:
+        kw = {}
+        if os.getenv("MT5_PATH"):
+            kw["path"] = os.getenv("MT5_PATH")
+        login = os.getenv("MT5_LOGIN", "").strip()
+        if login:
+            kw.update(login=int(login),
+                      password=os.getenv("MT5_PASSWORD", ""),
+                      server=os.getenv("MT5_SERVER", ""))
+        mt5.shutdown()
+        if not mt5.initialize(**kw):
+            log.warning("Không kết nối được MT5: %s", mt5.last_error())
+            return False
+        for name in self.symbols.values():
+            if not mt5.symbol_select(name, True):
+                log.warning("Không bật được mã %s trong MT5", name)
+        info = mt5.account_info()
+        log.info("Đã kết nối MT5 (%s)", info.server if info else "?")
+        return True
+
+    def _ensure(self):
+        """Gọi bên trong _lock. Kiểm tra kết nối, rớt thì thử lại (tối đa 1 lần / 5 giây)."""
+        if self._ok:
+            t = mt5.terminal_info()
+            if t is not None and t.connected:
+                return
+            log.warning("MT5 mất kết nối, đang thử lại…")
+            self._ok = False
+        if time.time() < self._next_try:
+            raise MT5Error("MT5 chưa sẵn sàng")
+        self._ok = self._connect()
+        if not self._ok:
+            self._next_try = time.time() + 5
+            raise MT5Error("MT5 chưa sẵn sàng")
+
+    def status(self) -> dict:
+        with self._lock:
+            try:
+                self._ensure()
+                return {"mt5": "ok"}
+            except MT5Error as e:
+                return {"mt5": "down", "detail": str(e)}
+
+    def close(self):
+        with self._lock:
+            mt5.shutdown()
+            self._ok = False
+
+    # ---------- dữ liệu ----------
+    def bars(self, symbol: str, tf: str, count: int = 600) -> list[dict]:
+        name = self.symbols[symbol]
+        tf_const, _ = TIMEFRAMES[tf]
+        with self._lock:
+            self._ensure()
+            rates = mt5.copy_rates_from_pos(name, tf_const, 0, count)
+            if rates is None:
+                err = mt5.last_error()
+                self._ok = False  # lần sau kiểm tra lại kết nối
+                raise MT5Error(f"Không lấy được nến {name} {tf}: {err}")
+        off = self.tz_offset
+        return [
+            {
+                "time": int(r["time"]) - off,
+                "open": float(r["open"]),
+                "high": float(r["high"]),
+                "low": float(r["low"]),
+                "close": float(r["close"]),
+                "volume": int(r["tick_volume"]),
+            }
+            for r in rates
+        ]
