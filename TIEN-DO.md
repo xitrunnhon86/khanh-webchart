@@ -1,0 +1,52 @@
+# Tiến độ KN TRADING CHART
+
+> Mở phiên Claude mới: nói "Đọc TIEN-DO.md rồi làm tiếp". File này là điểm bắt đầu; KE-HOACH.md là kế hoạch gốc.
+
+## Người dùng
+- Người mới, không rành code. Giải thích tiếng Việt, ngắn, từng bước; mỗi lần chỉ giao 1 việc phải tự làm.
+- Trong giai đoạn đã duyệt: cứ làm, chạy thử, commit rồi báo. Hỏi trước khi sang giai đoạn mới hoặc đổi giao diện.
+- Mật khẩu chỉ để trong `server/.env` (không commit, không mở đọc, không bảo dán vào chat).
+- Git: `C:\Program Files\Git\cmd\git.exe` (chưa có trong PATH). Commit sau mỗi bước chạy được.
+
+## Đã xong — Giai đoạn 1: giá thật từ MT5 (chạy trên máy người dùng)
+- `server/main.py` (FastAPI): `GET /api/bars?symbol=&tf=&count=`, `GET /api/health`, WebSocket `/ws` đẩy giá 0.5s (+2 nến cuối của mã/khung khách đang xem, gửi `{"sub":{"symbol","tf"}}`).
+- `server/mt5_client.py`: tự kết nối lại, khóa có hạn giờ, nạp sẵn lịch sử mọi mã × khung khi khởi động (lần đầu ~2–3 phút, sau ~15s; lúc đó máy chủ đứng vì thư viện MT5 giữ GIL).
+- Mã: XAUUSD→XAUUSDm, BTCUSD→BTCUSDm, EURUSD→EURUSDm, GBPUSD→GBPUSDm, USDJPY→USDJPYm, US30→US30m (tài khoản demo Exness-MT5Trial17, giờ máy chủ = UTC).
+- Khung: 1m 3m 5m 15m 30m 1h 4h 8h 12h 1D 1W.
+- `index.html`: mở qua máy chủ = giá thật; mở file trực tiếp = mô phỏng. Đăng nhập vẫn là DEMO (`USE_DEMO_LOGIN = true`).
+- Thương hiệu: KN TRADING CHART. Logo TradingView trên chart đã ẩn, dòng ghi công ở chân trang PHẢI giữ (giấy phép).
+- Thanh công cụ: yêu thích ★, cảnh báo giá 🔔 (chỉ khi trang mở), ẩn/hiện chỉ báo, chép kịch bản, chụp chart, đặt lại, co giá, về nến mới, toàn màn hình.
+- Chạy thử: mở MT5 → `powershell -ExecutionPolicy Bypass -File server\start-server.ps1` → http://localhost:8000
+- Tự khởi động trên VPS: `server\install-autostart.ps1` (Task Scheduler lúc đăng nhập + Autologon), xem `server/HUONG-DAN.md`.
+
+## Đang làm — Giai đoạn 2: chỉ khách dưới ref được vào
+Quyết định của người dùng:
+- KHÔNG gửi mã OTP. Chỉ cần nhập email, email thuộc ref là vào (đã báo rủi ro: biết email khách là vào được).
+- Mỗi tài khoản chỉ 1 máy: đăng nhập máy khác thì máy cũ bị đá ra ("Tài khoản đã đăng nhập ở máy khác").
+- Bỏ Supabase; lưu members + phiên trong SQLite trên máy chủ.
+- Điều kiện mặc định 0.1 lot / 7 ngày (`MIN_LOTS`, `LOOKBACK_DAYS` trong .env).
+
+Exness Partnership API (schema đã lưu ở `exness-api.json`, không commit):
+- `POST /api/v2/auth/` {login,password} → {token}; header `Authorization: JWT <token>`
+- `POST /api/partner/affiliation/` {email} → {affiliation, accounts, client_uid}
+- `GET /api/reports/rewards/?client_uid=&reward_date_from=&reward_date_to=` → data[].volume_lots
+
+Đã viết: `server/exness_client.py`, lệnh thử `server/check_email.py <email>`.
+
+**Bước tiếp theo:**
+1. [ĐANG CHỜ NGƯỜI DÙNG] Điền `EXNESS_PARTNER_LOGIN` / `EXNESS_PARTNER_PASSWORD` vào `server/.env`, chạy
+   `server\.venv\Scripts\python.exe server\check_email.py <email khách>` và gửi ảnh kết quả.
+   Người dùng lo ngại an toàn tài khoản IB: đã giải thích code chỉ đọc; khuyên bật 2FA cho rút tiền/đổi ví;
+   phương án thay thế là tải CSV thủ công.
+2. Máy chủ: `POST /api/login {email}` → kiểm tra Exness → lưu members (SQLite) → cấp token phiên (1 máy);
+   bảo vệ `/api/bars` và `/ws` bằng token; token cũ → 401 / đóng WS kèm lý do.
+3. Web: bỏ `USE_DEMO_LOGIN`, gửi token, xử lý bị đá ra / hết điều kiện. Bỏ dòng "Bản demo…" ở trang đăng nhập.
+4. Kiểm tra lại toàn bộ members mỗi ngày.
+5. Trang quản trị xem khách (và tải CSV nếu cần).
+
+## Giai đoạn 3 (chưa làm): đưa lên mạng
+Tên miền ở Cloudflare, giao diện host trên Cloudflare, VPS Windows nối qua Cloudflare Tunnel (`api.<tên miền>`).
+Chưa chốt: tên miền, ngân sách VPS.
+
+## Ý tưởng sau này
+Chỉ báo: VGT, Biên, Plan ngày, Scalping, PK RSI, VP ngày; cảnh báo giá gửi qua Telegram; bỏ số lẻ BTCUSD/US30 cho thanh giá gọn (người dùng chưa chốt).
