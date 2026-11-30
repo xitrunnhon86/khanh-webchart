@@ -49,7 +49,10 @@ class ExnessClient:
     async def _auth(self):
         if not self.login or not self.password:
             raise ExnessError("Chưa điền EXNESS_PARTNER_LOGIN / EXNESS_PARTNER_PASSWORD trong .env")
-        r = await self._http.post("/api/v2/auth/", json={"login": self.login, "password": self.password})
+        try:
+            r = await self._http.post("/api/v2/auth/", json={"login": self.login, "password": self.password})
+        except httpx.HTTPError as e:
+            raise ExnessError(f"Không kết nối được tới Exness ({type(e).__name__}). Kiểm tra mạng.") from None
         if r.status_code != 200:
             raise ExnessError(f"Đăng nhập Exness partner thất bại (HTTP {r.status_code})")
         self._token = r.json()["token"]
@@ -62,7 +65,10 @@ class ExnessClient:
                 async with self._auth_lock:
                     if not self._token:
                         await self._auth()
-            r = await self._http.request(method, path, headers={"Authorization": f"JWT {self._token}"}, **kw)
+            try:
+                r = await self._http.request(method, path, headers={"Authorization": f"JWT {self._token}"}, **kw)
+            except httpx.HTTPError as e:
+                raise ExnessError(f"Không kết nối được tới Exness ({type(e).__name__}). Kiểm tra mạng.") from None
             if r.status_code == 401:
                 self._token = ""
                 continue
