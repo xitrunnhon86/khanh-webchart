@@ -22,3 +22,6 @@ Desktop.ini
 
 # Cài đặt cục bộ của Claude Code
 .claude/settings.local.json
+
+# Tai lieu API Exness tai tu Partner Area (khong dua len GitHub)
+exness-api.json
