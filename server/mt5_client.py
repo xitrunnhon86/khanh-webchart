@@ -7,10 +7,12 @@ import logging
 import os
 import threading
 import time
+from contextlib import contextmanager
 
 import MetaTrader5 as mt5
 
 log = logging.getLogger("mt5")
+LOCK_TIMEOUT = 15  # giây chờ tối đa khi MT5 đang bận
 
 # Khung thời gian: tên trên web (giống TFS trong index.html) -> (hằng số MT5, số giây)
 TIMEFRAMES = {
@@ -21,7 +23,10 @@ TIMEFRAMES = {
     "30m": (mt5.TIMEFRAME_M30, 1800),
     "1h": (mt5.TIMEFRAME_H1, 3600),
     "4h": (mt5.TIMEFRAME_H4, 14400),
+    "8h": (mt5.TIMEFRAME_H8, 28800),
+    "12h": (mt5.TIMEFRAME_H12, 43200),
     "1D": (mt5.TIMEFRAME_D1, 86400),
+    "1W": (mt5.TIMEFRAME_W1, 604800),
 }
 
 
@@ -74,13 +79,36 @@ class MT5Client:
             self._next_try = time.time() + 5
             raise MT5Error("MT5 chưa sẵn sàng")
 
+    @contextmanager
+    def _locked(self, timeout: float = LOCK_TIMEOUT):
+        """Chờ tối đa `timeout` giây. MT5 đang bận (vd: tải lịch sử) thì báo lỗi ngay, không treo cả máy chủ."""
+        if not self._lock.acquire(timeout=timeout):
+            raise MT5Error("MT5 đang bận, thử lại sau")
+        try:
+            yield
+        finally:
+            self._lock.release()
+
     def status(self) -> dict:
-        with self._lock:
-            try:
+        try:
+            with self._locked():
                 self._ensure()
                 return {"mt5": "ok"}
-            except MT5Error as e:
-                return {"mt5": "down", "detail": str(e)}
+        except MT5Error as e:
+            return {"mt5": "down", "detail": str(e)}
+
+    def warmup(self, count: int = 600):
+        """Nạp sẵn lịch sử mọi mã × mọi khung khi khởi động, để khách không phải chờ MT5 tải lần đầu."""
+        t0 = time.time()
+        for sym in self.symbols:
+            for tf in TIMEFRAMES:
+                try:
+                    with self._locked(timeout=300):
+                        self._ensure()
+                        self._rates(sym, tf, count)
+                except MT5Error as e:
+                    log.warning("Nạp sẵn %s %s lỗi: %s", sym, tf, e)
+        log.info("Đã nạp sẵn lịch sử nến (%.1f giây)", time.time() - t0)
 
     def close(self):
         with self._lock:
@@ -110,14 +138,14 @@ class MT5Client:
         ]
 
     def bars(self, symbol: str, tf: str, count: int = 600) -> list[dict]:
-        with self._lock:
+        with self._locked():
             self._ensure()
             return self._rates(symbol, tf, count)
 
     def snapshot(self, subs: set[tuple[str, str]]) -> dict:
         """Giá mới nhất của mọi mã + 2 nến cuối của các cặp (mã, khung) đang có người xem."""
         quotes, bars = {}, {}
-        with self._lock:
+        with self._locked(timeout=2):
             self._ensure()
             for web, name in self.symbols.items():
                 t = mt5.symbol_info_tick(name)

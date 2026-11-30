@@ -90,8 +90,10 @@ async def lifespan(app):
     logging.getLogger("app").info("Mã: %s", SYMBOLS)
     client.status()  # thử kết nối MT5 ngay khi bật
     task = asyncio.create_task(broadcaster())
+    warm = asyncio.create_task(asyncio.to_thread(client.warmup))
     yield
     task.cancel()
+    warm.cancel()
     client.close()
 
 

@@ -12,6 +12,10 @@
 
 Nhật ký máy chủ nằm ở `server\logs\`.
 
+**Lần chạy đầu tiên trên máy mới sẽ chậm 2–3 phút**: máy chủ nạp sẵn lịch sử nến của mọi mã × mọi khung
+(MT5 phải tải từ sàn về). Trong lúc đó web chưa tải được chart, chờ thấy dòng
+"Đã nạp sẵn lịch sử nến" trong nhật ký là xong. Những lần sau chỉ mất khoảng 15 giây.
+
 ## Địa chỉ máy chủ cung cấp
 
 | Địa chỉ | Trả về |

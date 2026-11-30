@@ -109,6 +109,23 @@ input[type=email]:focus{border-color:var(--gold);outline:none}
 .pop button{display:grid;grid-template-columns:1fr auto auto;gap:10px;width:100%;border:0;background:transparent;border-radius:6px;padding:9px 8px;text-align:left;font-size:14px;font-variant-numeric:tabular-nums}
 .pop button:hover,.pop button[aria-current=true]{background:var(--panel2)}
 .pop small{display:block;color:var(--mute);font-size:12px}
+.tools{display:flex;gap:1px;padding:0 6px;border-left:1px solid var(--line)}
+.ib{position:relative;width:34px;height:36px;border:0;border-radius:7px;background:transparent;color:var(--mute);display:grid;place-items:center}
+.ib:hover{background:var(--panel2);color:var(--ink)}
+.ib[aria-pressed=true]{color:var(--ink)}
+#favBtn[aria-pressed=true]{color:var(--gold)}#favBtn[aria-pressed=true] svg{fill:var(--gold)}
+#chipsBtn[aria-pressed=false]{color:var(--mute);opacity:.6}
+.ib .bd{position:absolute;top:3px;right:2px;min-width:15px;height:15px;border-radius:8px;background:var(--down);color:#fff;font-size:10px;font-weight:700;line-height:15px;text-align:center;padding:0 3px}
+.apop{left:auto;right:10px;top:8px;width:290px}
+.apop .ah{padding:2px 4px 8px}
+.apop form{display:flex;gap:6px;max-width:none}
+.apop input{margin:0;height:38px}
+.apop .add{display:block;width:auto;flex:none;background:var(--gold);color:#1a1300;font-weight:700;padding:0 16px;border-radius:8px}
+.apop .add:hover{background:var(--gold)}
+.apop .ahint{font-size:12px;padding:6px 4px}
+.apop .arow{display:flex;justify-content:space-between;align-items:center;padding:4px 4px;border-top:1px solid var(--line);font-size:13.5px;font-variant-numeric:tabular-nums}
+.apop .del{display:block;width:28px;height:28px;padding:0;text-align:center;font-size:18px;color:var(--mute)}
+.toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:30;background:var(--panel);border:1px solid var(--gold);border-radius:8px;padding:8px 14px;font-size:13.5px;box-shadow:0 8px 24px rgba(0,0,0,.5);max-width:calc(100% - 32px)}
 .libfail{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);padding:24px;text-align:center}
 
 @media(max-width:1100px){.banner{display:none}}
@@ -164,6 +181,17 @@ input[type=email]:focus{border-color:var(--gold);outline:none}
     <button class="symbtn" id="symBtn" type="button" aria-haspopup="listbox"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span id="symName">XAUUSD</span></button>
     <div class="tfs" id="tfs" role="group" aria-label="Khung thời gian"></div>
     <button class="tb" id="replayBtn" type="button" aria-pressed="false">⏮ Tua lại nến</button>
+    <div class="tools" id="tools" role="toolbar" aria-label="Công cụ chart">
+      <button class="ib" type="button" data-act="fav" id="favBtn" aria-pressed="false" title="Đánh dấu mã yêu thích (lên đầu danh sách)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></button>
+      <button class="ib" type="button" data-act="alert" id="alertBtn" title="Cảnh báo giá"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="bd hidden" id="alertBd"></span></button>
+      <button class="ib" type="button" data-act="chips" id="chipsBtn" aria-pressed="true" title="Ẩn / hiện hàng chỉ báo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 19V10M10 19V5M15 19v-6M20 19V8"/></svg></button>
+      <button class="ib" type="button" data-act="copy" title="Chép kịch bản (dán vào Zalo, Telegram…)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM9 11h6M9 15h4"/></svg></button>
+      <button class="ib" type="button" data-act="snap" title="Chụp ảnh chart"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.5" r="3.5"/></svg></button>
+      <button class="ib" type="button" data-act="reset" title="Đặt lại khung nhìn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg></button>
+      <button class="ib" type="button" data-act="autoscale" title="Tự co giá vừa màn hình"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/></svg></button>
+      <button class="ib" type="button" data-act="latest" title="Về nến mới nhất"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h12M12 6l6 6-6 6M20 4v16"/></svg></button>
+      <button class="ib" type="button" data-act="full" id="fullBtn" aria-pressed="false" title="Toàn màn hình"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
     <div class="spacer"></div>
     <span class="qpx" id="qPx">—</span><span class="qch" id="qCh">—</span>
     <button class="ghost" id="logout" type="button" title="">Đăng xuất</button>
@@ -195,6 +223,13 @@ input[type=email]:focus{border-color:var(--gold);outline:none}
         <button class="tb" id="rpExit" type="button">Thoát</button>
       </div>
       <div class="pop hidden" id="symPop" role="listbox"></div>
+      <div class="pop apop hidden" id="alertPop">
+        <div class="ah"><b>Cảnh báo giá</b> <span class="mute" id="alertSym"></span></div>
+        <form id="alertForm"><input id="alertPx" type="number" inputmode="decimal" step="any" aria-label="Giá cảnh báo"><button type="submit" class="add">Thêm</button></form>
+        <div class="mute ahint">Giá chạm mức này thì chuông kêu và hiện thông báo (cần để trang mở).</div>
+        <div id="alertList"></div>
+      </div>
+      <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
     </div>
   </div>
   <div class="status">
@@ -226,7 +261,7 @@ const SYMBOLS = [
   {s:'USDJPY',d:'USD / Yên Nhật',base:155,vol:.0004,dp:3},
   {s:'US30',d:'Dow Jones 30',base:47000,vol:.0007,dp:1},
 ];
-const TFS = [['1m',60],['3m',180],['5m',300],['15m',900],['30m',1800],['1h',3600],['4h',14400],['1D',86400]];
+const TFS = [['1m',60],['3m',180],['5m',300],['15m',900],['30m',1800],['1h',3600],['4h',14400],['8h',28800],['12h',43200],['1D',86400],['1W',604800]];
 const LAYERS = [['trend','Xu hướng'],['ema','EMA'],['zones','Hỗ trợ / Kháng cự'],['plan','Kịch bản'],['fvg','FVG'],['smc','SMC'],['fibo','Fibo sóng'],['sess','Phiên'],['vp','Volume profile']];
 const C = {up:'#22ab94',down:'#f23645',gold:'#f5c518',blue:'#3b82f6',mag:'#d946ef',ink:'#e6e9ef',mute:'#8790a3',grid:'#161b26'};
 const TZ = -new Date().getTimezoneOffset()*60;
@@ -379,9 +414,13 @@ function setSeries(fit){
   renderLegend();renderPanels();
 }
 async function loadAll(fit=true){
-  try{S.full=await loadBars(S.sym,S.tf)}catch(e){$('liveTxt').textContent='Lỗi tải dữ liệu';return}
+  const key=dkey();let bars;
+  try{bars=await loadBars(S.sym,S.tf)}catch(e){
+    setLiveTxt('Đang tải lại dữ liệu…');setTimeout(()=>{if(dkey()===key)loadAll(fit)},3000);return}
+  if(dkey()!==key) return; // người dùng đã đổi mã/khung trong lúc chờ
+  S.full=bars;S.loadedKey=key;
   if(!USE_DEMO){srv=null;wsSub();if(!isFinite(live[S.sym])){live[S.sym]=S.full.at(-1).close;dayOpen[S.sym]=live[S.sym]}}
-  S.cut=null;setSeries(fit);computeMTF();renderTop();
+  S.cut=null;setSeries(fit);computeMTF();renderTop();renderFav();renderAlertLines();
 }
 async function computeMTF(){
   const sym=S.sym;
@@ -571,7 +610,7 @@ function tick(){
       if(now>=q.time+tf){q={time:Math.floor(now/tf)*tf,open:q.close,high:Math.max(q.close,p),low:Math.min(q.close,p),close:p,volume:0};S.full.push(q)}
       else{q.close=p;q.high=Math.max(q.high,p);q.low=Math.min(q.low,p)}
       q.volume+=Math.round(lr()*15);
-    }else if(srv&&srv.key===dkey()){
+    }else if(srv&&srv.key===dkey()&&S.loadedKey===srv.key){
       // ghép 2 nến mới nhất từ MT5 vào chart (nến đang chạy + nến vừa đóng)
       const lastT=q.time;
       for(const b of srv.bars){
@@ -590,17 +629,94 @@ function tick(){
     updateQuote();
     if(!$('symPop').classList.contains('hidden')) renderSymPop(false);
   }
+  checkAlerts();
   const off=-new Date().getTimezoneOffset()/60;$('clock').textContent=new Date().toLocaleTimeString('vi-VN',{hour12:false})+` (GMT${off>=0?'+':''}${off})`;
 }
 
 /* ================= chọn mã ================= */
 function renderSymPop(full=true){
   const q=($('symQ')?.value||'').toUpperCase();
-  const rows=SYMBOLS.filter(x=>!q||x.s.includes(q)||x.d.toUpperCase().includes(q)).map(x=>{const ch=(live[x.s]/dayOpen[x.s]-1)*100;
-    return `<button type="button" role="option" data-sym="${x.s}" aria-current="${x.s===S.sym}"><span><b>${x.s}</b><small>${esc(x.d)}</small></span><span>${fmt(live[x.s],x.dp)}</span><span class="${ch>=0?'up':'down'}">${isFinite(ch)?`${ch>=0?'+':''}${ch.toFixed(2)}%`:'—'}</span></button>`}).join('')||'<div class="mute" style="padding:8px">Không có mã phù hợp</div>';
+  const rows=SYMBOLS.filter(x=>!q||x.s.includes(q)||x.d.toUpperCase().includes(q)).sort((a,b)=>favs.has(b.s)-favs.has(a.s)).map(x=>{const ch=(live[x.s]/dayOpen[x.s]-1)*100;
+    return `<button type="button" role="option" data-sym="${x.s}" aria-current="${x.s===S.sym}"><span><b>${favs.has(x.s)?'<span class="gold">★</span> ':''}${x.s}</b><small>${esc(x.d)}</small></span><span>${fmt(live[x.s],x.dp)}</span><span class="${ch>=0?'up':'down'}">${isFinite(ch)?`${ch>=0?'+':''}${ch.toFixed(2)}%`:'—'}</span></button>`}).join('')||'<div class="mute" style="padding:8px">Không có mã phù hợp</div>';
   if(full){$('symPop').innerHTML=`<input id="symQ" type="search" placeholder="Tìm mã…" autocomplete="off"><div id="symList">${rows}</div>`;$('symQ').addEventListener('input',()=>renderSymPop(false));$('symQ').focus()}
   else $('symList').innerHTML=rows;
 }
+
+/* ================= thanh công cụ ================= */
+const favs=new Set(ls.get('favs',[]));
+let alerts=ls.get('alerts',[]), alertLines=[];
+function toast(t,ms=3500){const el=$('toast');el.textContent=t;el.classList.remove('hidden');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.add('hidden'),ms)}
+function renderFav(){$('favBtn').setAttribute('aria-pressed',favs.has(S.sym))}
+function renderAlertLines(){
+  if(!candle) return;
+  alertLines.forEach(l=>candle.removePriceLine(l));
+  alertLines=alerts.filter(a=>a.sym===S.sym).map(a=>candle.createPriceLine({price:a.p,color:'#ff9800',lineWidth:1,lineStyle:2,axisLabelVisible:true,title:'🔔'}));
+}
+function renderAlertUI(){
+  const bd=$('alertBd');bd.textContent=alerts.length;bd.classList.toggle('hidden',!alerts.length);
+  renderAlertLines();
+  if($('alertPop').classList.contains('hidden')) return;
+  $('alertList').innerHTML=alerts.length?alerts.map(a=>`<div class="arow"><span><b>${esc(a.sym)}</b> ${a.up?'≥':'≤'} ${fmt(a.p,symOf(a.sym)?.dp)}</span><button type="button" class="del" data-del="${esc(a.id)}" aria-label="Xoá cảnh báo">×</button></div>`).join(''):'<div class="mute ahint">Chưa có cảnh báo nào.</div>';
+}
+const saveAlerts=()=>{ls.set('alerts',alerts);renderAlertUI()};
+function toggleAlertPop(){
+  const p=$('alertPop');if(p.classList.toggle('hidden'))return;
+  const x=symOf(S.sym),v=live[S.sym];$('alertSym').textContent=S.sym;
+  $('alertPx').value=isFinite(v)?v.toFixed(x.dp):'';renderAlertUI();$('alertPx').focus();$('alertPx').select();
+}
+function addAlert(p){
+  const cur=live[S.sym];if(!isFinite(p)||p<=0||!isFinite(cur)){toast('Giá chưa hợp lệ');return}
+  alerts.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),sym:S.sym,p,up:p>=cur});saveAlerts();
+  toast(`Đã đặt cảnh báo ${S.sym} ${p>=cur?'≥':'≤'} ${fmt(p)}`);
+  try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission()}catch(e){}
+}
+function beep(){try{const a=new(window.AudioContext||window.webkitAudioContext)();[0,.45].forEach(d=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g);g.connect(a.destination);o.start(a.currentTime+d);o.stop(a.currentTime+d+.3)});setTimeout(()=>a.close(),1200)}catch(e){}}
+function checkAlerts(){
+  if(!alerts.length) return;
+  const hit=alerts.filter(a=>{const v=live[a.sym];return isFinite(v)&&(a.up?v>=a.p:v<=a.p)});
+  if(!hit.length) return;
+  alerts=alerts.filter(a=>!hit.includes(a));saveAlerts();beep();
+  hit.forEach(a=>{const msg=`🔔 ${a.sym} đã chạm ${fmt(a.p,symOf(a.sym)?.dp)}`;toast(msg,10000);
+    try{if('Notification' in window&&Notification.permission==='granted')new Notification('KN Trading Chart',{body:msg})}catch(e){}});
+}
+function copyPlan(){
+  const P=S.P;if(!P){toast('Chưa có kịch bản để chép');return}
+  const t=[`${S.sym} · ${S.tf} — Kịch bản ${P.up?'mua':'bán'}`,`Vùng ${P.up?'mua':'bán'}: ${fmt(P.zone.lo)} – ${fmt(P.zone.hi)}`,`Vô hiệu: ${fmt(P.inval)}`,
+    `Mục tiêu 1: ${fmt(P.t1)} (${P.r1.toFixed(1)}R)`,`Mục tiêu 2: ${fmt(P.t2)} (${P.r2.toFixed(1)}R)`,'KN Trading Chart · chỉ để tham khảo, không phải lời khuyên đầu tư.'].join('\n');
+  const old=()=>{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}ta.remove();toast(ok?'Đã chép kịch bản':'Không chép được')};
+  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).then(()=>toast('Đã chép kịch bản'),old);else old();
+}
+function snapChart(){
+  if(!chart) return;
+  const shot=chart.takeScreenshot(),c=document.createElement('canvas'),g=c.getContext('2d'),k=shot.width/$('chart').clientWidth;
+  c.width=shot.width;c.height=shot.height;g.drawImage(shot,0,0);g.drawImage(cv,0,0,cv.width,cv.height,0,0,cv.width/(window.devicePixelRatio||1)*k,cv.height/(window.devicePixelRatio||1)*k);
+  const now=new Date(),stamp=now.toLocaleString('vi-VN',{hour12:false});
+  g.font=`600 ${13*k}px "Be Vietnam Pro",system-ui,sans-serif`;g.textBaseline='top';
+  const label=`KN TRADING CHART · ${S.sym} · ${S.tf} · ${stamp}`,w=g.measureText(label).width;
+  g.fillStyle='rgba(11,14,20,.85)';g.fillRect(6*k,6*k,w+16*k,24*k);g.fillStyle=C.gold;g.fillText(label,14*k,11*k);
+  c.toBlob(b=>{if(!b)return;const a=document.createElement('a');a.href=URL.createObjectURL(b);
+    a.download=`KN-${S.sym}-${S.tf}-${now.toISOString().slice(0,16).replace(/[-:T]/g,'')}.png`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000)});
+  toast('Đã lưu ảnh chart');
+}
+function fitView(){const n=view().length;chart&&chart.timeScale().setVisibleLogicalRange({from:n-150,to:n+(S.on.plan?34:8)})}
+function setChips(show){$('chips').classList.toggle('hidden',!show);$('chipsBtn').setAttribute('aria-pressed',show);ls.set('chips',show)}
+setChips(ls.get('chips',true));
+$('tools').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||!chart)return;e.stopPropagation();
+  switch(b.dataset.act){
+    case 'fav': favs.has(S.sym)?favs.delete(S.sym):favs.add(S.sym);ls.set('favs',[...favs]);renderFav();toast(favs.has(S.sym)?`Đã thêm ${S.sym} vào yêu thích`:`Đã bỏ ${S.sym} khỏi yêu thích`);break;
+    case 'alert': $('symPop').classList.add('hidden');toggleAlertPop();break;
+    case 'chips': setChips($('chips').classList.contains('hidden'));break;
+    case 'copy': copyPlan();break;
+    case 'snap': snapChart();break;
+    case 'reset': chart.priceScale('right').applyOptions({autoScale:true});fitView();break;
+    case 'autoscale': chart.priceScale('right').applyOptions({autoScale:true});break;
+    case 'latest': chart.timeScale().scrollToRealTime();break;
+    case 'full': if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>toast('Trình duyệt không cho toàn màn hình'));break;
+  }});
+document.addEventListener('fullscreenchange',()=>$('fullBtn').setAttribute('aria-pressed',!!document.fullscreenElement));
+$('alertPop').addEventListener('click',e=>{e.stopPropagation();const d=e.target.closest('[data-del]');if(d){alerts=alerts.filter(a=>a.id!==d.dataset.del);saveAlerts()}});
+$('alertForm').addEventListener('submit',e=>{e.preventDefault();addAlert(parseFloat($('alertPx').value))});
+renderAlertUI();
 
 /* ================= sự kiện ================= */
 $('tfs').addEventListener('click',e=>{const b=e.target.closest('[data-tf]');if(!b)return;if(S.cut!=null)replayStop();S.tf=b.dataset.tf;ls.set('tf',S.tf);S.pend=null;loadAll()});
@@ -613,10 +729,10 @@ $('fitBtn').addEventListener('click',()=>{const n=view().length;chart&&chart.tim
 $('replayBtn').addEventListener('click',()=>S.cut==null?replayStart():replayStop());
 $('rpBack').addEventListener('click',()=>replayStep(-1));$('rpFwd').addEventListener('click',()=>replayStep(1));
 $('rpPlay').addEventListener('click',replayPlay);$('rpExit').addEventListener('click',replayStop);
-$('symBtn').addEventListener('click',e=>{e.stopPropagation();const p=$('symPop');if(p.classList.toggle('hidden'))return;renderSymPop()});
+$('symBtn').addEventListener('click',e=>{e.stopPropagation();$('alertPop').classList.add('hidden');const p=$('symPop');if(p.classList.toggle('hidden'))return;renderSymPop()});
 $('symPop').addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-sym]');if(!b)return;if(S.cut!=null)replayStop();S.sym=b.dataset.sym;ls.set('sym',S.sym);$('symPop').classList.add('hidden');S.pend=null;loadAll()});
-document.addEventListener('click',()=>$('symPop').classList.add('hidden'));
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('symPop').classList.add('hidden');S.pend=null;setTool('cursor')}
+document.addEventListener('click',()=>{$('symPop').classList.add('hidden');$('alertPop').classList.add('hidden')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('symPop').classList.add('hidden');$('alertPop').classList.add('hidden');S.pend=null;setTool('cursor')}
   if(S.cut!=null&&e.target.tagName!=='INPUT'){if(e.key==='ArrowRight')replayStep(1);if(e.key==='ArrowLeft')replayStep(-1)}});
 
 /* ================= đăng nhập ================= */
