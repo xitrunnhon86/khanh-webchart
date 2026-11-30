@@ -36,6 +36,7 @@ class MT5Client:
         self._lock = threading.Lock()
         self._ok = False
         self._next_try = 0.0
+        self._day_open: dict[str, tuple[float, float]] = {}  # mã -> (lúc lấy, giá mở cửa ngày)
 
     # ---------- kết nối ----------
     def _connect(self) -> bool:
@@ -87,16 +88,14 @@ class MT5Client:
             self._ok = False
 
     # ---------- dữ liệu ----------
-    def bars(self, symbol: str, tf: str, count: int = 600) -> list[dict]:
+    def _rates(self, symbol: str, tf: str, count: int) -> list[dict]:
+        """Gọi bên trong _lock."""
         name = self.symbols[symbol]
-        tf_const, _ = TIMEFRAMES[tf]
-        with self._lock:
-            self._ensure()
-            rates = mt5.copy_rates_from_pos(name, tf_const, 0, count)
-            if rates is None:
-                err = mt5.last_error()
-                self._ok = False  # lần sau kiểm tra lại kết nối
-                raise MT5Error(f"Không lấy được nến {name} {tf}: {err}")
+        rates = mt5.copy_rates_from_pos(name, TIMEFRAMES[tf][0], 0, count)
+        if rates is None:
+            err = mt5.last_error()
+            self._ok = False  # lần sau kiểm tra lại kết nối
+            raise MT5Error(f"Không lấy được nến {name} {tf}: {err}")
         off = self.tz_offset
         return [
             {
@@ -109,3 +108,34 @@ class MT5Client:
             }
             for r in rates
         ]
+
+    def bars(self, symbol: str, tf: str, count: int = 600) -> list[dict]:
+        with self._lock:
+            self._ensure()
+            return self._rates(symbol, tf, count)
+
+    def snapshot(self, subs: set[tuple[str, str]]) -> dict:
+        """Giá mới nhất của mọi mã + 2 nến cuối của các cặp (mã, khung) đang có người xem."""
+        quotes, bars = {}, {}
+        with self._lock:
+            self._ensure()
+            for web, name in self.symbols.items():
+                t = mt5.symbol_info_tick(name)
+                if t is None or not t.bid:
+                    continue
+                if web not in self._day_open or time.time() - self._day_open[web][0] > 60:
+                    d = mt5.copy_rates_from_pos(name, mt5.TIMEFRAME_D1, 0, 1)
+                    if d is not None and len(d):
+                        self._day_open[web] = (time.time(), float(d[0]["open"]))
+                quotes[web] = {
+                    "bid": t.bid,
+                    "ask": t.ask,
+                    "time": int(t.time) - self.tz_offset,
+                    "dayOpen": self._day_open.get(web, (0, t.bid))[1],
+                }
+            for sym, tf in subs:
+                try:
+                    bars[f"{sym}|{tf}"] = self._rates(sym, tf, 2)
+                except MT5Error:
+                    self._ok = True  # lỗi riêng một mã, không coi là rớt kết nối
+        return {"q": quotes, "bars": bars}

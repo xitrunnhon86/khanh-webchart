@@ -2,6 +2,7 @@
 
 Chạy thử:  .venv\\Scripts\\python.exe -m uvicorn main:app --port 8000
 """
+import asyncio
 import logging
 import os
 import time
@@ -9,7 +10,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
@@ -39,11 +40,58 @@ _cache: dict[tuple, tuple[float, list]] = {}
 CACHE_SEC = 1.0
 
 
+PUSH_SEC = 0.5
+clients: dict[WebSocket, tuple[str, str] | None] = {}  # kết nối -> (mã, khung) đang xem
+
+
+async def _send(ws: WebSocket, msg: dict):
+    try:
+        await asyncio.wait_for(ws.send_json(msg), timeout=2)
+    except Exception:
+        clients.pop(ws, None)  # khách chậm hoặc đã đóng
+
+
+async def broadcaster():
+    """Mỗi 0.5 giây hỏi MT5 một lần rồi gửi cho tất cả khách (không hỏi riêng từng người)."""
+    log = logging.getLogger("ws")
+    was_down = False
+    while True:
+        await asyncio.sleep(PUSH_SEC)
+        if not clients:
+            continue
+        subs = {s for s in clients.values() if s}
+        try:
+            snap = await asyncio.to_thread(client.snapshot, subs)
+            if was_down:
+                log.info("MT5 hoạt động lại")
+            was_down = False
+        except MT5Error as e:
+            if not was_down:
+                log.warning("Tạm dừng đẩy giá: %s", e)
+                await asyncio.gather(*(_send(ws, {"type": "status", "mt5": "down"}) for ws in list(clients)))
+            was_down = True
+            continue
+        except Exception:
+            log.exception("Lỗi khi đọc giá")
+            continue
+        sends = []
+        for ws, sub in list(clients.items()):
+            msg = {"type": "tick", "q": snap["q"]}
+            if sub:
+                key = f"{sub[0]}|{sub[1]}"
+                if key in snap["bars"]:
+                    msg["key"], msg["bars"] = key, snap["bars"][key]
+            sends.append(_send(ws, msg))
+        await asyncio.gather(*sends)
+
+
 @asynccontextmanager
 async def lifespan(app):
     logging.getLogger("app").info("Mã: %s", SYMBOLS)
     client.status()  # thử kết nối MT5 ngay khi bật
+    task = asyncio.create_task(broadcaster())
     yield
+    task.cancel()
     client.close()
 
 
@@ -83,6 +131,31 @@ def bars(
         raise HTTPException(503, str(e))
     _cache[key] = (time.time(), data)
     return data
+
+
+MAX_CLIENTS = int(os.getenv("MAX_CLIENTS", "500"))
+
+
+@app.websocket("/ws")
+async def ws_endpoint(ws: WebSocket):
+    """Khách gửi {"sub": {"symbol": "XAUUSD", "tf": "4h"}} để nhận kèm nến đang chạy của chart mình xem."""
+    if len(clients) >= MAX_CLIENTS:
+        await ws.close(code=1013)
+        return
+    await ws.accept()
+    clients[ws] = None
+    try:
+        while True:
+            msg = await ws.receive_json()
+            sub = msg.get("sub") if isinstance(msg, dict) else None
+            if isinstance(sub, dict):
+                sym, tf = str(sub.get("symbol", "")).upper(), str(sub.get("tf", ""))
+                if sym in SYMBOLS and tf in TIMEFRAMES:
+                    clients[ws] = (sym, tf)
+    except (WebSocketDisconnect, ValueError, TypeError):
+        pass
+    finally:
+        clients.pop(ws, None)
 
 
 # Phát index.html khi chạy thử trên máy (SERVE_FRONTEND=1)

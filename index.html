@@ -210,8 +210,13 @@ input[type=email]:focus{border-color:var(--gold);outline:none}
 <script>
 {
 /* ================= CẤU HÌNH ================= */
-const USE_DEMO = true;                                 // false khi đã có máy chủ thật
-const API_BASE = 'https://api.ten-mien-cua-ban.com';   // máy chủ dữ liệu MT5 của bạn
+// Mở file trực tiếp (file://) = giá mô phỏng; mở qua máy chủ = giá thật từ MT5.
+// Muốn ép dùng mô phỏng thì đổi thành: const USE_DEMO = true;
+const USE_DEMO = location.protocol === 'file:';
+const USE_DEMO_LOGIN = true;                           // giai đoạn 2 (kiểm tra ref thật) sẽ đổi thành false
+const IS_LOCAL = ['localhost','127.0.0.1'].includes(location.hostname);
+const API_BASE = IS_LOCAL ? '' : 'https://api.ten-mien-cua-ban.com';   // máy chủ dữ liệu MT5 của bạn
+const WS_URL = (API_BASE ? API_BASE.replace(/^http/,'ws') : (location.protocol==='https:'?'wss://':'ws://')+location.host) + '/ws';
 
 const SYMBOLS = [
   {s:'XAUUSD',d:'Vàng / USD',base:4100,vol:.0011,dp:2},
@@ -254,19 +259,33 @@ function genBars(sym, tf, n=600){
     out.push({time:t0+i*tf,open:o,high:h,low:l,close:c,volume:Math.round(300+r()*900*(1+Math.abs(c-o)/o/sig))});
     p=c;
   }
-  const k=live[sym]/out.at(-1).close; // khớp nến cuối với giá sống
+  const k=isFinite(live[sym])?live[sym]/out.at(-1).close:1; // khớp nến cuối với giá sống
   out.forEach(b=>{b.open*=k;b.high*=k;b.low*=k;b.close*=k});
   return out;
 }
-/* Backend thật: GET /api/bars?symbol=&tf= -> [{time,open,high,low,close,volume}] ; WS đẩy {symbol,bid,time} */
-async function loadBars(sym, tf){
-  if(USE_DEMO) return genBars(sym, tfSec(tf));
-  const r=await fetch(`${API_BASE}/api/bars?symbol=${encodeURIComponent(sym)}&tf=${tf}`,{credentials:'include'});
+/* Backend thật: GET /api/bars?symbol=&tf=&count= -> [{time,open,high,low,close,volume}] */
+async function loadBars(sym, tf, count=600){
+  if(USE_DEMO) return genBars(sym, tfSec(tf), count);
+  const r=await fetch(`${API_BASE}/api/bars?symbol=${encodeURIComponent(sym)}&tf=${tf}&count=${count}`,{credentials:'include'});
   if(!r.ok) throw new Error('bars'); return r.json();
+}
+/* Backend thật: WebSocket /ws đẩy mỗi 0.5s {type:'tick', q:{MÃ:{bid,ask,time,dayOpen}}, key:'MÃ|khung', bars:[2 nến cuối]} */
+if(!USE_DEMO) SYMBOLS.forEach(x=>{live[x.s]=NaN;dayOpen[x.s]=NaN});
+let ws=null, wsTry=0, srv=null;
+const setLiveTxt=t=>{const el=$('liveTxt');if(el&&el.textContent!==t)el.textContent=t};
+function wsSub(){if(ws&&ws.readyState===1)ws.send(JSON.stringify({sub:{symbol:S.sym,tf:S.tf}}))}
+function startLive(){
+  if(USE_DEMO||ws) return;
+  ws=new WebSocket(WS_URL);
+  ws.onopen=()=>{wsTry=0;wsSub()};
+  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}
+    if(m.type==='tick'){for(const k in m.q){live[k]=m.q[k].bid;dayOpen[k]=m.q[k].dayOpen}if(m.key)srv={key:m.key,bars:m.bars};setLiveTxt('Trực tiếp · MT5')}
+    else if(m.type==='status'&&m.mt5==='down')setLiveTxt('Mất kết nối MT5, đang thử lại…')};
+  ws.onclose=()=>{ws=null;setLiveTxt('Mất kết nối, đang thử lại…');setTimeout(startLive,Math.min(10000,1000*2**wsTry++))};
 }
 /* Backend thật: POST /api/check-access {email} -> {ok, reason} (gọi Exness Partnership API) */
 async function checkAccess(email){
-  if(USE_DEMO){
+  if(USE_DEMO_LOGIN){
     await new Promise(r=>setTimeout(r,900));
     if(/chuaref/i.test(email)) return {ok:false,reason:'Email này chưa được đăng ký dưới link giới thiệu của chúng tôi.'};
     if(/chuagd/i.test(email)) return {ok:false,reason:'Tài khoản chưa đủ 0.1 lot giao dịch trong 7 ngày gần nhất.'};
@@ -361,11 +380,15 @@ function setSeries(fit){
 }
 async function loadAll(fit=true){
   try{S.full=await loadBars(S.sym,S.tf)}catch(e){$('liveTxt').textContent='Lỗi tải dữ liệu';return}
+  if(!USE_DEMO){srv=null;wsSub();if(!isFinite(live[S.sym])){live[S.sym]=S.full.at(-1).close;dayOpen[S.sym]=live[S.sym]}}
   S.cut=null;setSeries(fit);computeMTF();renderTop();
 }
-function computeMTF(){
-  [['M15',900],['H1',3600],['H4',14400],['D1',86400]].forEach(([k,t])=>{const b=genBars(S.sym,t,300),c=b.map(x=>x.close);S.mtf[k]=trendOf(c,emaArr(c,20),emaArr(c,34),emaArr(c,89))});
-  computePlan();renderPanels();
+async function computeMTF(){
+  const sym=S.sym;
+  await Promise.all([['M15','15m'],['H1','1h'],['H4','4h'],['D1','1D']].map(async([k,tf])=>{
+    try{const b=await loadBars(sym,tf,300);if(sym!==S.sym)return;const c=b.map(x=>x.close);S.mtf[k]=trendOf(c,emaArr(c,20),emaArr(c,34),emaArr(c,89))}catch(e){}
+  }));
+  if(sym===S.sym){computePlan();renderPanels()}
 }
 function computePlan(){
   if(!S.A) return;
@@ -390,7 +413,7 @@ function renderTop(){
 }
 function updateQuote(){
   const p=live[S.sym],ch=(p/dayOpen[S.sym]-1)*100;
-  $('qPx').textContent=fmt(p);$('qCh').textContent=`${ch>=0?'+':''}${ch.toFixed(2)}%`;$('qCh').className='qch '+(ch>=0?'up':'down');
+  $('qPx').textContent=fmt(p);$('qCh').textContent=isFinite(ch)?`${ch>=0?'+':''}${ch.toFixed(2)}%`:'—';$('qCh').className='qch '+(ch>=0?'up':'down');
   document.title=`${S.sym} ${fmt(p)} · VIP Chart`;
 }
 function renderLegend(){
@@ -541,16 +564,29 @@ function replayStop(){if(S.playing)replayPlay();S.cut=null;$('replayBar').classL
 
 /* ================= nhịp trực tiếp ================= */
 function tick(){
-  stepLive();
+  if(USE_DEMO) stepLive();
   if(chart&&S.full.length&&!$('app').classList.contains('hidden')){
     const tf=tfSec(S.tf),now=Math.floor(Date.now()/1000),p=live[S.sym];let q=S.full.at(-1);
-    if(now>=q.time+tf){q={time:Math.floor(now/tf)*tf,open:q.close,high:Math.max(q.close,p),low:Math.min(q.close,p),close:p,volume:0};S.full.push(q)}
-    else{q.close=p;q.high=Math.max(q.high,p);q.low=Math.min(q.low,p)}
-    q.volume+=Math.round(lr()*15);
+    if(USE_DEMO){
+      if(now>=q.time+tf){q={time:Math.floor(now/tf)*tf,open:q.close,high:Math.max(q.close,p),low:Math.min(q.close,p),close:p,volume:0};S.full.push(q)}
+      else{q.close=p;q.high=Math.max(q.high,p);q.low=Math.min(q.low,p)}
+      q.volume+=Math.round(lr()*15);
+    }else if(srv&&srv.key===dkey()){
+      // ghép 2 nến mới nhất từ MT5 vào chart (nến đang chạy + nến vừa đóng)
+      const lastT=q.time;
+      for(const b of srv.bars){
+        const i=S.full.length-1;
+        if(b.time===S.full[i].time)S.full[i]=b;
+        else if(b.time>S.full[i].time)S.full.push(b);
+        else{const j=S.full.findIndex(x=>x.time===b.time);if(j>=0)S.full[j]=b}
+        if(S.cut==null&&b.time>=lastT){candle.update(cP(b));volS.update(vP(b))}
+      }
+      srv=null;q=S.full.at(-1);
+    }
     if(S.cut==null){candle.update(cP(q));volS.update(vP(q));S.A=analyze(S.full);const t=q.time+TZ;
       l20.update({time:t,value:S.A.e20.at(-1)});l34.update({time:t,value:S.A.e34.at(-1)});l89.update({time:t,value:S.A.e89.at(-1)});
       computePlan();renderLegend();if(now%5===0)renderPanels()}
-    const left=q.time+tf-now;$('cd').textContent=left>=3600?`${Math.floor(left/3600)}:${String(Math.floor(left%3600/60)).padStart(2,'0')}:${String(left%60).padStart(2,'0')}`:`${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;
+    const left=Math.max(0,q.time+tf-now);$('cd').textContent=left>=3600?`${Math.floor(left/3600)}:${String(Math.floor(left%3600/60)).padStart(2,'0')}:${String(left%60).padStart(2,'0')}`:`${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;
     updateQuote();
     if(!$('symPop').classList.contains('hidden')) renderSymPop(false);
   }
@@ -561,7 +597,7 @@ function tick(){
 function renderSymPop(full=true){
   const q=($('symQ')?.value||'').toUpperCase();
   const rows=SYMBOLS.filter(x=>!q||x.s.includes(q)||x.d.toUpperCase().includes(q)).map(x=>{const ch=(live[x.s]/dayOpen[x.s]-1)*100;
-    return `<button type="button" role="option" data-sym="${x.s}" aria-current="${x.s===S.sym}"><span><b>${x.s}</b><small>${esc(x.d)}</small></span><span>${fmt(live[x.s],x.dp)}</span><span class="${ch>=0?'up':'down'}">${ch>=0?'+':''}${ch.toFixed(2)}%</span></button>`}).join('')||'<div class="mute" style="padding:8px">Không có mã phù hợp</div>';
+    return `<button type="button" role="option" data-sym="${x.s}" aria-current="${x.s===S.sym}"><span><b>${x.s}</b><small>${esc(x.d)}</small></span><span>${fmt(live[x.s],x.dp)}</span><span class="${ch>=0?'up':'down'}">${isFinite(ch)?`${ch>=0?'+':''}${ch.toFixed(2)}%`:'—'}</span></button>`}).join('')||'<div class="mute" style="padding:8px">Không có mã phù hợp</div>';
   if(full){$('symPop').innerHTML=`<input id="symQ" type="search" placeholder="Tìm mã…" autocomplete="off"><div id="symList">${rows}</div>`;$('symQ').addEventListener('input',()=>renderSymPop(false));$('symQ').focus()}
   else $('symList').innerHTML=rows;
 }
@@ -587,7 +623,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('symPop').classLi
 let started=false;
 function enterApp(email){
   $('gate').classList.add('hidden');$('app').classList.remove('hidden');$('logout').title=email;
-  if(!started){started=initChart();if(started){renderTop();loadAll();requestAnimationFrame(draw)}}
+  if(!started){started=initChart();if(started){startLive();renderTop();loadAll();requestAnimationFrame(draw)}}
 }
 $('loginForm').addEventListener('submit',async e=>{
   e.preventDefault();const email=$('email').value.trim(),msg=$('msg'),btn=$('loginBtn');
