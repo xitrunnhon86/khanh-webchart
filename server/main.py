@@ -1,4 +1,4 @@
-"""Máy chủ dữ liệu VIP Chart: đọc giá từ MT5, phục vụ cho web chart.
+"""Máy chủ dữ liệu KN Trading Chart: đọc giá từ MT5, phục vụ cho web chart.
 
 Chạy thử:  .venv\\Scripts\\python.exe -m uvicorn main:app --port 8000
 """
@@ -95,7 +95,7 @@ async def lifespan(app):
     client.close()
 
 
-app = FastAPI(title="VIP Chart API", lifespan=lifespan, docs_url=None, redoc_url=None)
+app = FastAPI(title="KN Trading Chart API", lifespan=lifespan, docs_url=None, redoc_url=None)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[o.strip() for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o.strip()],

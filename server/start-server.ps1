@@ -1,4 +1,4 @@
-# Chay may chu VIP Chart va tu bat lai neu no bi tat bat ngo.
+# Chay may chu KN Trading Chart va tu bat lai neu no bi tat bat ngo.
 # Dung:  powershell -ExecutionPolicy Bypass -File server\start-server.ps1
 $ErrorActionPreference = 'Continue'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path

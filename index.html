@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>VIP Chart</title>
+<title>KN Trading Chart</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -132,7 +132,7 @@ input[type=email]:focus{border-color:var(--gold);outline:none}
     <div>
       <div class="brand">
         <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="4" y="9" width="5" height="13" rx="1" fill="#22ab94"/><line x1="6.5" y1="5" x2="6.5" y2="26" stroke="#22ab94" stroke-width="1.5"/><rect x="12.5" y="12" width="5" height="9" rx="1" fill="#f23645"/><line x1="15" y1="8" x2="15" y2="24" stroke="#f23645" stroke-width="1.5"/><rect x="21" y="5" width="5" height="14" rx="1" fill="#f5c518"/><line x1="23.5" y1="2" x2="23.5" y2="23" stroke="#f5c518" stroke-width="1.5"/></svg>
-        <span>VIP Chart</span>
+        <span>KN TRADING CHART</span>
       </div>
       <h1>Chart phân tích trực tiếp, <em>dành riêng</em> cho khách hàng Exness của chúng tôi</h1>
       <p class="lead">Nhập email bạn đã dùng để mở tài khoản Exness. Hệ thống kiểm tra tài khoản thuộc nhóm khách hàng của chúng tôi rồi mở chart cho bạn.</p>
@@ -160,7 +160,7 @@ input[type=email]:focus{border-color:var(--gold);outline:none}
 <!-- ============ TERMINAL ============ -->
 <section id="app" class="hidden">
   <div class="top">
-    <div class="brand"><svg width="22" height="22" viewBox="0 0 30 30" aria-hidden="true"><rect x="4" y="9" width="5" height="13" rx="1" fill="#22ab94"/><rect x="12.5" y="12" width="5" height="9" rx="1" fill="#f23645"/><rect x="21" y="5" width="5" height="14" rx="1" fill="#f5c518"/></svg><span>VIP <b>Chart</b></span></div>
+    <div class="brand"><svg width="22" height="22" viewBox="0 0 30 30" aria-hidden="true"><rect x="4" y="9" width="5" height="13" rx="1" fill="#22ab94"/><rect x="12.5" y="12" width="5" height="9" rx="1" fill="#f23645"/><rect x="21" y="5" width="5" height="14" rx="1" fill="#f5c518"/></svg><span>KN TRADING <b>CHART</b></span></div>
     <button class="symbtn" id="symBtn" type="button" aria-haspopup="listbox"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><span id="symName">XAUUSD</span></button>
     <div class="tfs" id="tfs" role="group" aria-label="Khung thời gian"></div>
     <button class="tb" id="replayBtn" type="button" aria-pressed="false">⏮ Tua lại nến</button>
@@ -202,7 +202,7 @@ input[type=email]:focus{border-color:var(--gold);outline:none}
     <span class="spacer"></span>
     <span>Nến đóng sau <b id="cd" style="color:var(--ink)">—</b></span>
     <span id="clock" class="clk"></span>
-    <span class="attr">Biểu đồ: <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView Lightweight Charts™</a></span>
+    <span class="attr">Thư viện vẽ: <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView Lightweight Charts™</a></span>
   </div>
 </section>
 
@@ -350,7 +350,7 @@ let chart,candle,volS,l20,l34,l89;
 function initChart(){
   if(!window.LightweightCharts){$('chart').innerHTML='<div class="libfail">Không tải được thư viện biểu đồ. Kiểm tra mạng rồi tải lại trang.</div>';return false}
   chart=LightweightCharts.createChart($('chart'),{autoSize:true,
-    layout:{background:{type:'solid',color:'#0b0e14'},textColor:C.mute,fontFamily:'Be Vietnam Pro, system-ui, sans-serif',fontSize:12,attributionLogo:true},
+    layout:{background:{type:'solid',color:'#0b0e14'},textColor:C.mute,fontFamily:'Be Vietnam Pro, system-ui, sans-serif',fontSize:12,attributionLogo:false}, // logo ẩn; ghi công TradingView giữ ở chân trang (giấy phép yêu cầu)
     grid:{vertLines:{color:C.grid},horzLines:{color:C.grid}},
     rightPriceScale:{borderColor:'#262d3d',scaleMargins:{top:.12,bottom:.12}},
     timeScale:{borderColor:'#262d3d',timeVisible:true,secondsVisible:false,rightOffset:34},
@@ -414,7 +414,7 @@ function renderTop(){
 function updateQuote(){
   const p=live[S.sym],ch=(p/dayOpen[S.sym]-1)*100;
   $('qPx').textContent=fmt(p);$('qCh').textContent=isFinite(ch)?`${ch>=0?'+':''}${ch.toFixed(2)}%`:'—';$('qCh').className='qch '+(ch>=0?'up':'down');
-  document.title=`${S.sym} ${fmt(p)} · VIP Chart`;
+  document.title=`${S.sym} ${fmt(p)} · KN Trading Chart`;
 }
 function renderLegend(){
   const b=view(); if(!b.length||!S.A) return;

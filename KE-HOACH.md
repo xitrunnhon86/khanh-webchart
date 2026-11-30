@@ -119,7 +119,8 @@ Thêm đăng nhập cho web chart: khách nhập email Exness, Supabase gửi m�
 - Không ghi mật khẩu partner Exness hay MT5 vào code hoặc GitHub. Chỉ để trong file `.env` trên máy chủ (và thêm `.env` vào `.gitignore`).
 - Dùng tên, logo và hình ảnh riêng, không sao chép nhận diện của trang khác.
 - Đọc điều khoản chương trình partner của Exness về việc dùng dữ liệu khách và hiển thị lại giá của sàn trên web.
-- Lightweight Charts yêu cầu ghi TradingView là tác giả; `index.html` đã có logo và link này.
+- Lightweight Charts yêu cầu ghi TradingView là tác giả. Logo trên chart đã ẩn; dòng ghi công + link ở chân trang phải giữ.
+- Tên thương hiệu: KN TRADING CHART.
 - Giữ câu cảnh báo rủi ro và câu "không phải lời khuyên đầu tư" trên mọi trang.
 
 ## Câu hỏi cần chốt trước giai đoạn 2
