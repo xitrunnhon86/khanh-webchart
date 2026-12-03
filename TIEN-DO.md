@@ -54,7 +54,8 @@ với email khách thật để xác nhận số lot 7 ngày.
 1. (Hoãn tới khi có VPS) Xác nhận check_email.py với email khách thật.
    Người dùng lo ngại an toàn tài khoản IB: đã giải thích code chỉ đọc; khuyên bật 2FA cho rút tiền/đổi ví;
    phương án thay thế là tải CSV thủ công.
-2. Người dùng điền email của mình vào `TEST_EMAILS=` trong server/.env rồi chạy thử với MT5 thật.
+2. ✅ (2026-12-03) Người dùng đã điền 1 email vào TEST_EMAILS; chạy với MT5 thật: đăng nhập được, email lạ bị từ chối,
+   giá 6 mã nhảy trực tiếp, không lỗi.
 3. Trang quản trị xem khách (và tải CSV nếu cần) — chưa làm. Cần chọn cách bảo vệ trang (vd mật khẩu admin trong .env).
 
 **Lưu ý mạng:** DNS nhà mạng VN trả `127.0.0.1` cho my.exnessaffiliates.com (bị chặn). Người dùng KHÔNG muốn đổi DNS máy,
