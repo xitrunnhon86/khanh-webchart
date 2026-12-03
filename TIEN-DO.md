@@ -63,6 +63,15 @@ NHƯNG nhà mạng còn chặn theo tên trang khi bắt tay HTTPS (SNI → bị
 luôn lỗi ConnectError (chỉ lọt 1 lần may mắn: đăng nhập partner OK, email giả → "chưa đăng ký dưới link").
 Kết luận: kiểm tra Exness phải chạy trên VPS ngoài VN (hoặc máy bật VPN như Cloudflare WARP).
 
+## Giao diện mới (2026-12-03)
+Người dùng nhờ "làm xịn lên" (dùng skill ui-ux-pro-max + frontend-design). Đã làm, chỉ đổi giao diện, không đổi tính năng:
+- Trang đăng nhập: tiêu đề mới, ô email + nút trên một hàng, terminal thu nhỏ chạy thật (nến, vùng mua, đường dự phóng,
+  mục tiêu 1/2, vô hiệu, dữ liệu minh họa), 4 ô tính năng, trạng thái thị trường + giờ VN.
+- Terminal: giá sống cạnh tên mã (nháy xanh/đỏ khi đổi), tên đầy đủ của mã, vàng là màu "đang chọn" duy nhất (bỏ xanh dương),
+  chip chỉ báo gọn hơn, bảng nổi dạng kính mờ, bỏ emoji làm biểu tượng, chữ hoa toàn bộ trong bảng → chữ thường.
+- Điện thoại: nút ≥44px, chú thích chart tự xuống dòng, không cuộn ngang.
+- Hệ thiết kế ghi ở đầu khối `<style>` trong index.html.
+
 ## Giai đoạn 3 (chưa làm): đưa lên mạng
 Tên miền ở Cloudflare, giao diện host trên Cloudflare, VPS Windows nối qua Cloudflare Tunnel (`api.<tên miền>`).
 Chưa chốt: tên miền, ngân sách VPS.
