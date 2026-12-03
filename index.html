@@ -163,7 +163,7 @@ input[type=email]:focus{border-color:var(--gold);outline:none}
         <li><span class="n">1</span><span><b>Tài khoản mở qua link giới thiệu</b> (ref) của chúng tôi.</span></li>
         <li><span class="n">2</span><span><b>Đã giao dịch tối thiểu 0.1 lot</b> trong 7 ngày gần nhất.</span></li>
       </ul>
-      <p class="demo-note">Bản demo: email hợp lệ nào cũng vào được. Thử email có chữ <b>chuaref</b> hoặc <b>chuagd</b> để xem hai trường hợp bị từ chối.</p>
+      <p class="demo-note" id="demoNote">Bản demo: email hợp lệ nào cũng vào được. Thử email có chữ <b>chuaref</b> hoặc <b>chuagd</b> để xem hai trường hợp bị từ chối.</p>
     </div>
     <div class="art" aria-hidden="true">
       <div class="tick"><b>XAUUSD · H1</b><span class="px" id="artPx">—</span></div>
@@ -248,7 +248,7 @@ input[type=email]:focus{border-color:var(--gold);outline:none}
 // Mở file trực tiếp (file://) = giá mô phỏng; mở qua máy chủ = giá thật từ MT5.
 // Muốn ép dùng mô phỏng thì đổi thành: const USE_DEMO = true;
 const USE_DEMO = location.protocol === 'file:';
-const USE_DEMO_LOGIN = true;                           // giai đoạn 2 (kiểm tra ref thật) sẽ đổi thành false
+const USE_DEMO_LOGIN = USE_DEMO;                       // mở file trực tiếp = đăng nhập giả; qua máy chủ = kiểm tra thật
 const IS_LOCAL = ['localhost','127.0.0.1'].includes(location.hostname);
 const API_BASE = IS_LOCAL ? '' : 'https://api.ten-mien-cua-ban.com';   // máy chủ dữ liệu MT5 của bạn
 const WS_URL = (API_BASE ? API_BASE.replace(/^http/,'ws') : (location.protocol==='https:'?'wss://':'ws://')+location.host) + '/ws';
@@ -299,9 +299,19 @@ function genBars(sym, tf, n=600){
   return out;
 }
 /* Backend thật: GET /api/bars?symbol=&tf=&count= -> [{time,open,high,low,close,volume}] */
+/* Mọi lệnh gọi máy chủ kèm token phiên; token hết hiệu lực (bị đá, hết hạn…) -> về trang đăng nhập */
+let token=ls.get('token',null);
+async function api(path, opt={}){
+  if(!token){const e=new Error('auth');e.auth=true;throw e}
+  const sent=token;
+  const r=await fetch(API_BASE+path,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+sent}});
+  if(r.status===401){let m='Mời đăng nhập lại.';try{const d=(await r.json()).detail;if(d&&d.message)m=d.message}catch(_){}
+    if(token===sent)kickOut(m);const e=new Error('auth');e.auth=true;throw e}
+  return r;
+}
 async function loadBars(sym, tf, count=600){
   if(USE_DEMO) return genBars(sym, tfSec(tf), count);
-  const r=await fetch(`${API_BASE}/api/bars?symbol=${encodeURIComponent(sym)}&tf=${tf}&count=${count}`,{credentials:'include'});
+  const r=await api(`/api/bars?symbol=${encodeURIComponent(sym)}&tf=${tf}&count=${count}`);
   if(!r.ok) throw new Error('bars'); return r.json();
 }
 /* Backend thật: WebSocket /ws đẩy mỗi 0.5s {type:'tick', q:{MÃ:{bid,ask,time,dayOpen}}, key:'MÃ|khung', bars:[2 nến cuối]} */
@@ -309,25 +319,34 @@ if(!USE_DEMO) SYMBOLS.forEach(x=>{live[x.s]=NaN;dayOpen[x.s]=NaN});
 let ws=null, wsTry=0, srv=null;
 const setLiveTxt=t=>{const el=$('liveTxt');if(el&&el.textContent!==t)el.textContent=t};
 function wsSub(){if(ws&&ws.readyState===1)ws.send(JSON.stringify({sub:{symbol:S.sym,tf:S.tf}}))}
+const WS_KICK={kicked:'Tài khoản đã đăng nhập ở máy khác.',expired:'Phiên đăng nhập đã hết hạn, mời đăng nhập lại.',ineligible:'Tài khoản không còn đủ điều kiện xem chart.',invalid:'Mời đăng nhập lại.'};
+let wsOn=false;   // false = đã đăng xuất / bị đá, không tự kết nối lại
 function startLive(){
-  if(USE_DEMO||ws) return;
-  ws=new WebSocket(WS_URL);
-  ws.onopen=()=>{wsTry=0;wsSub()};
-  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}
+  if(USE_DEMO||ws||!token) return;
+  wsOn=true;
+  const s=ws=new WebSocket(WS_URL);
+  s.onopen=()=>{wsTry=0;s.send(JSON.stringify({auth:token}));wsSub()};
+  s.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(_){return}
     if(m.type==='tick'){for(const k in m.q){live[k]=m.q[k].bid;dayOpen[k]=m.q[k].dayOpen}if(m.key)srv={key:m.key,bars:m.bars};setLiveTxt('Trực tiếp · MT5')}
     else if(m.type==='status'&&m.mt5==='down')setLiveTxt('Mất kết nối MT5, đang thử lại…')};
-  ws.onclose=()=>{ws=null;setLiveTxt('Mất kết nối, đang thử lại…');setTimeout(startLive,Math.min(10000,1000*2**wsTry++))};
+  s.onclose=e=>{if(ws===s)ws=null;
+    if(e.code===4001){if(e.reason!=='logout')kickOut(WS_KICK[e.reason]||WS_KICK.invalid);return}
+    if(!wsOn)return;
+    setLiveTxt('Mất kết nối, đang thử lại…');setTimeout(()=>{if(wsOn)startLive()},Math.min(10000,1000*2**wsTry++))};
 }
-/* Backend thật: POST /api/check-access {email} -> {ok, reason} (gọi Exness Partnership API) */
+function stopLive(){wsOn=false;if(ws){const s=ws;ws=null;try{s.close()}catch(_){}}}
+/* POST /api/login {email} -> {ok, reason} hoặc {ok, token}: máy chủ kiểm tra Exness Partnership API */
 async function checkAccess(email){
   if(USE_DEMO_LOGIN){
     await new Promise(r=>setTimeout(r,900));
     if(/chuaref/i.test(email)) return {ok:false,reason:'Email này chưa được đăng ký dưới link giới thiệu của chúng tôi.'};
     if(/chuagd/i.test(email)) return {ok:false,reason:'Tài khoản chưa đủ 0.1 lot giao dịch trong 7 ngày gần nhất.'};
-    return {ok:true};
+    return {ok:true,token:'demo'};
   }
-  const r=await fetch(`${API_BASE}/api/check-access`,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'include',body:JSON.stringify({email})});
-  return r.json();
+  const r=await fetch(`${API_BASE}/api/login`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})});
+  let d={};try{d=await r.json()}catch(_){}
+  if(!r.ok) return {ok:false,reason:(typeof d.detail==='string'&&d.detail)||'Máy chủ đang bận, thử lại sau.'};
+  return d;
 }
 
 /* ================= phân tích ================= */
@@ -415,7 +434,7 @@ function setSeries(fit){
 }
 async function loadAll(fit=true){
   const key=dkey();let bars;
-  try{bars=await loadBars(S.sym,S.tf)}catch(e){
+  try{bars=await loadBars(S.sym,S.tf)}catch(e){if(e.auth)return;
     setLiveTxt('Đang tải lại dữ liệu…');setTimeout(()=>{if(dkey()===key)loadAll(fit)},3000);return}
   if(dkey()!==key) return; // người dùng đã đổi mã/khung trong lúc chờ
   S.full=bars;S.loadedKey=key;
@@ -740,18 +759,31 @@ let started=false;
 function enterApp(email){
   $('gate').classList.add('hidden');$('app').classList.remove('hidden');$('logout').title=email;
   if(!started){started=initChart();if(started){startLive();renderTop();loadAll();requestAnimationFrame(draw)}}
+  else{startLive();loadAll(false)}
+}
+function showGate(text,cls='err'){
+  stopLive();$('app').classList.add('hidden');$('gate').classList.remove('hidden');
+  const msg=$('msg');msg.className='msg '+(text?cls:'');msg.textContent=text||'';
+}
+function kickOut(text){
+  if(USE_DEMO||!token)return;   // đã bị đá rồi: giữ thông báo đầu tiên
+  token=null;ls.del('token');showGate(text);
+  const em=ls.get('email','');if(em)$('email').value=em;
 }
 $('loginForm').addEventListener('submit',async e=>{
   e.preventDefault();const email=$('email').value.trim(),msg=$('msg'),btn=$('loginBtn');
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){msg.className='msg err';msg.textContent='Email chưa đúng định dạng.';$('email').focus();return}
   btn.disabled=true;msg.className='msg wait';msg.textContent='Đang kiểm tra tài khoản…';
   try{const r=await checkAccess(email);
-    if(r.ok){msg.className='msg ok';msg.textContent='Hợp lệ. Đang mở chart…';ls.set('email',email);setTimeout(()=>enterApp(email),400)}
+    if(r.ok){msg.className='msg ok';msg.textContent='Hợp lệ. Đang mở chart…';token=r.token;ls.set('token',token);ls.set('email',email);setTimeout(()=>enterApp(email),400)}
     else{msg.className='msg err';msg.textContent=r.reason||'Không đủ điều kiện truy cập.'}}
   catch(err){msg.className='msg err';msg.textContent='Không kết nối được máy chủ. Thử lại sau.'}
   btn.disabled=false;
 });
-$('logout').addEventListener('click',()=>{ls.del('email');$('app').classList.add('hidden');$('gate').classList.remove('hidden');$('msg').textContent=''});
+$('logout').addEventListener('click',()=>{
+  const t=token;token=null;ls.del('token');showGate('');
+  if(!USE_DEMO&&t)fetch(`${API_BASE}/api/logout`,{method:'POST',headers:{Authorization:'Bearer '+t}}).catch(()=>{});
+});
 
 /* hình minh họa ở cổng */
 (()=>{const bars=genBars('XAUUSD',3600,48),W=560,H=300,pad=10,hi=Math.max(...bars.map(b=>b.high)),lo=Math.min(...bars.map(b=>b.low));
@@ -763,7 +795,12 @@ $('logout').addEventListener('click',()=>{ls.del('email');$('app').classList.add
   $('artPx').textContent=bars.at(-1).close.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})})();
 
 setInterval(tick,1000);setInterval(()=>{if(started&&S.full.length)computeMTF()},15000);tick();
-const saved=ls.get('email',null);if(saved)enterApp(saved);
+if(!USE_DEMO_LOGIN)$('demoNote').remove();
+{const em=ls.get('email','');if(em)$('email').value=em;
+  if(token&&em){
+    if(USE_DEMO)enterApp(em);
+    else api('/api/me').then(r=>{if(r.ok)enterApp(em)}).catch(e=>{if(!e.auth)enterApp(em)}); // mất mạng: vẫn vào, tự kết nối lại
+  }}
 }
 </script>
 </body>

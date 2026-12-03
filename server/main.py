@@ -5,15 +5,19 @@ Chạy thử:  .venv\\Scripts\\python.exe -m uvicorn main:app --port 8000
 import asyncio
 import logging
 import os
+import re
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+from pydantic import BaseModel
 
+from auth import AuthDB, RateLimit, exness_enabled, test_emails
+from exness_client import ExnessClient, ExnessError
 from mt5_client import TIMEFRAMES, MT5Client, MT5Error
 
 HERE = Path(__file__).resolve().parent
@@ -35,6 +39,13 @@ def parse_symbols(raw: str) -> dict[str, str]:
 SYMBOLS = parse_symbols(os.getenv("SYMBOLS", "XAUUSD"))
 client = MT5Client(SYMBOLS, int(os.getenv("SERVER_TZ_OFFSET", "0")))
 
+DATA = HERE / "data"
+DATA.mkdir(exist_ok=True)
+db = AuthDB(DATA / "members.db")
+exness: ExnessClient | None = None
+login_limit = RateLimit(int(os.getenv("LOGIN_PER_10MIN", "10")), 600)
+EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
+
 # Bộ nhớ đệm ngắn để nhiều người mở cùng chart không hỏi MT5 liên tục
 _cache: dict[tuple, tuple[float, list]] = {}
 CACHE_SEC = 1.0
@@ -42,6 +53,20 @@ CACHE_SEC = 1.0
 
 PUSH_SEC = 0.5
 clients: dict[WebSocket, tuple[str, str] | None] = {}  # kết nối -> (mã, khung) đang xem
+ws_tokens: dict[WebSocket, str] = {}  # kết nối -> token phiên
+
+
+async def kick(tokens: list[str], why: str):
+    """Đóng các kết nối WS đang dùng những token này (vd bị đăng nhập ở máy khác)."""
+    tokens = set(tokens)
+    for ws, tok in list(ws_tokens.items()):
+        if tok in tokens:
+            clients.pop(ws, None)
+            ws_tokens.pop(ws, None)
+            try:
+                await ws.close(code=4001, reason=why)
+            except Exception:
+                pass
 
 
 async def _send(ws: WebSocket, msg: dict):
@@ -85,15 +110,46 @@ async def broadcaster():
         await asyncio.gather(*sends)
 
 
+async def daily_recheck():
+    """Mỗi ngày kiểm tra lại toàn bộ khách (nguồn Exness); ai hết điều kiện thì đá ra."""
+    log = logging.getLogger("recheck")
+    await asyncio.sleep(int(os.getenv("RECHECK_FIRST_SEC", "3600")))
+    while True:
+        n_bad = 0
+        for m in await asyncio.to_thread(db.members):
+            if m["source"] != "exness" or not m["eligible"]:
+                continue
+            try:
+                r = await exness.check(m["email"])
+            except ExnessError as e:
+                log.warning("Bỏ qua lượt kiểm tra hôm nay: %s", e)
+                break
+            await asyncio.to_thread(db.save_member, m["email"], eligible=r.ok, reason=r.reason, source="exness",
+                                    client_uid=r.client_uid, volume_lots=r.volume_lots)
+            if not r.ok:
+                n_bad += 1
+                await kick(await asyncio.to_thread(db.revoke_email, m["email"], "ineligible"), "ineligible")
+            await asyncio.sleep(1)
+        log.info("Kiểm tra lại xong, %d khách hết điều kiện", n_bad)
+        await asyncio.sleep(86400)
+
+
 @asynccontextmanager
 async def lifespan(app):
-    logging.getLogger("app").info("Mã: %s", SYMBOLS)
+    global exness
+    log = logging.getLogger("app")
+    log.info("Mã: %s", SYMBOLS)
+    log.info("Kiểm tra Exness: %s · email thử: %d", "BẬT" if exness_enabled() else "TẮT", len(test_emails()))
     client.status()  # thử kết nối MT5 ngay khi bật
-    task = asyncio.create_task(broadcaster())
-    warm = asyncio.create_task(asyncio.to_thread(client.warmup))
+    tasks = [asyncio.create_task(broadcaster()), asyncio.create_task(asyncio.to_thread(client.warmup))]
+    if exness_enabled():
+        exness = ExnessClient()
+        tasks.append(asyncio.create_task(daily_recheck()))
     yield
-    task.cancel()
-    warm.cancel()
+    for t in tasks:
+        t.cancel()
+    if exness:
+        await exness.close()
     client.close()
 
 
@@ -112,11 +168,89 @@ def health():
     return {"ok": True, **client.status(), "symbols": list(SYMBOLS)}
 
 
+# ================= đăng nhập =================
+AUTH_MSG = {
+    "kicked": "Tài khoản đã đăng nhập ở máy khác.",
+    "expired": "Phiên đăng nhập đã hết hạn, mời đăng nhập lại.",
+    "ineligible": "Tài khoản không còn đủ điều kiện xem chart.",
+    "invalid": "Mời đăng nhập lại.",
+}
+
+
+def client_ip(request: Request) -> str:
+    # Sau Cloudflare Tunnel, địa chỉ thật của khách nằm ở header này
+    return request.headers.get("cf-connecting-ip") or (request.client.host if request.client else "")
+
+
+def bearer(request: Request) -> str:
+    h = request.headers.get("authorization", "")
+    return h[7:].strip() if h.lower().startswith("bearer ") else ""
+
+
+def require_session(request: Request) -> str:
+    s = db.check(bearer(request))
+    if s.status != "ok":
+        raise HTTPException(401, {"code": s.status, "message": AUTH_MSG.get(s.status, AUTH_MSG["invalid"])})
+    return s.email
+
+
+class LoginIn(BaseModel):
+    email: str
+
+
+@app.post("/api/login")
+async def login(body: LoginIn, request: Request):
+    log = logging.getLogger("login")
+    email = body.email.strip().lower()[:200]
+    if not EMAIL_RE.match(email):
+        return {"ok": False, "reason": "Email chưa đúng định dạng."}
+    ip = client_ip(request)
+    if not login_limit.allow(ip):
+        raise HTTPException(429, "Thử quá nhiều lần, đợi 10 phút rồi thử lại.")
+
+    if email in test_emails():
+        ok, reason, source, uid, lots = True, "", "test", "", 0.0
+    elif not exness_enabled():
+        log.info("Từ chối %s (đang chạy thử, không có trong TEST_EMAILS)", email)
+        return {"ok": False, "reason": "Hệ thống đang chạy thử, email này chưa được mở quyền."}
+    else:
+        try:
+            r = await exness.check(email)
+        except ExnessError as e:
+            log.warning("Không kiểm tra được %s: %s", email, e)
+            raise HTTPException(503, "Chưa kiểm tra được tài khoản lúc này, thử lại sau ít phút.")
+        ok, reason, source, uid, lots = r.ok, r.reason, "exness", r.client_uid, r.volume_lots
+
+    await asyncio.to_thread(db.save_member, email, eligible=ok, reason=reason, source=source,
+                            client_uid=uid, volume_lots=lots, login=ok)
+    log.info("%s %s (%s, %.2f lot)", "Cho vào" if ok else "Từ chối", email, source, lots)
+    if not ok:
+        return {"ok": False, "reason": reason}
+    token, old = await asyncio.to_thread(db.new_session, email, ip, request.headers.get("user-agent", ""))
+    await kick(old, "kicked")
+    return {"ok": True, "token": token, "email": email}
+
+
+@app.get("/api/me")
+def me(email: str = Depends(require_session)):
+    return {"ok": True, "email": email}
+
+
+@app.post("/api/logout")
+async def logout(request: Request):
+    tok = bearer(request)
+    if tok:
+        await asyncio.to_thread(db.revoke, tok, "logout")
+        await kick([tok], "logout")
+    return {"ok": True}
+
+
 @app.get("/api/bars")
 def bars(
     symbol: str = Query(..., max_length=20),
     tf: str = Query(..., max_length=4),
     count: int = Query(600, ge=10, le=5000),
+    _email: str = Depends(require_session),
 ):
     symbol = symbol.upper()
     if symbol not in SYMBOLS:
@@ -140,11 +274,25 @@ MAX_CLIENTS = int(os.getenv("MAX_CLIENTS", "500"))
 
 @app.websocket("/ws")
 async def ws_endpoint(ws: WebSocket):
-    """Khách gửi {"sub": {"symbol": "XAUUSD", "tf": "4h"}} để nhận kèm nến đang chạy của chart mình xem."""
+    """Tin đầu tiên khách gửi {"auth": "<token>"}; sau đó gửi {"sub": {"symbol": "XAUUSD", "tf": "4h"}}
+    để nhận kèm nến đang chạy của chart mình xem. Token sai/bị đá -> đóng với mã 4001 và lý do."""
     if len(clients) >= MAX_CLIENTS:
         await ws.close(code=1013)
         return
     await ws.accept()
+    try:
+        first = await asyncio.wait_for(ws.receive_json(), timeout=10)
+        tok = str(first.get("auth", "")) if isinstance(first, dict) else ""
+    except Exception:
+        tok = ""
+    s = db.check(tok)
+    if s.status != "ok":
+        try:
+            await ws.close(code=4001, reason=s.status)
+        except Exception:
+            pass
+        return
+    ws_tokens[ws] = tok
     clients[ws] = None
     try:
         while True:
@@ -158,6 +306,7 @@ async def ws_endpoint(ws: WebSocket):
         pass
     finally:
         clients.pop(ws, None)
+        ws_tokens.pop(ws, None)
 
 
 # Phát index.html khi chạy thử trên máy (SERVE_FRONTEND=1)

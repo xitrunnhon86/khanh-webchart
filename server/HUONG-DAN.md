@@ -16,13 +16,23 @@ Nhật ký máy chủ nằm ở `server\logs\`.
 (MT5 phải tải từ sàn về). Trong lúc đó web chưa tải được chart, chờ thấy dòng
 "Đã nạp sẵn lịch sử nến" trong nhật ký là xong. Những lần sau chỉ mất khoảng 15 giây.
 
+## Đăng nhập khách
+
+- Trên máy ở VN (Exness bị nhà mạng chặn): để `EXNESS_CHECK=0` trong `server\.env`, rồi ghi các email
+  được vào xem ở dòng `TEST_EMAILS=` (cách nhau bằng dấu phẩy). Email khác sẽ bị từ chối.
+- Trên VPS ngoài VN: đổi `EXNESS_CHECK=1` để hỏi Exness thật (thuộc ref + đủ lot). Email trong `TEST_EMAILS` vẫn vào luôn.
+- Mỗi email chỉ xem trên 1 máy: đăng nhập máy khác thì máy cũ bị đẩy ra.
+- Danh sách khách và phiên đăng nhập lưu ở `server\data\members.db` (không đưa lên GitHub). Xóa file này = mọi người phải đăng nhập lại.
+- Sửa `.env` xong phải tắt/bật lại máy chủ mới có tác dụng.
+
 ## Địa chỉ máy chủ cung cấp
 
 | Địa chỉ | Trả về |
 |---|---|
 | `/api/health` | Tình trạng: `"mt5":"ok"` là đang lấy được giá |
-| `/api/bars?symbol=XAUUSD&tf=4h&count=600` | Nến lịch sử, `time` là giây UTC |
-| `/ws` (WebSocket) | Giá mới của mọi mã mỗi 0.5 giây + 2 nến cuối của chart đang xem |
+| `POST /api/login` `{email}` | `{ok, token}` hoặc `{ok:false, reason}` |
+| `/api/bars?symbol=XAUUSD&tf=4h&count=600` | Nến lịch sử, `time` là giây UTC (cần header `Authorization: Bearer <token>`) |
+| `/ws` (WebSocket) | Tin đầu gửi `{"auth": token}`; sau đó nhận giá mỗi 0.5 giây + 2 nến cuối của chart đang xem |
 
 ## Cài lên Windows VPS (làm ở giai đoạn đưa lên mạng)
 

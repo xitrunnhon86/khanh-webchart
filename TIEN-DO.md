@@ -33,6 +33,18 @@ Exness Partnership API (schema đã lưu ở `exness-api.json`, không commit):
 
 Đã viết: `server/exness_client.py`, lệnh thử `server/check_email.py <email>`.
 
+**Đã xong 2026-12-03 (bước 2, 3, 4 cũ):**
+- `server/auth.py`: SQLite `server/data/members.db` (không commit) — bảng members + sessions. Phiên 30 ngày.
+  Đăng nhập máy mới → phiên cũ đánh dấu `kicked`. Giới hạn 10 lần thử/10 phút/IP (`LOGIN_PER_10MIN`).
+- `main.py`: `POST /api/login {email}`, `GET /api/me`, `POST /api/logout`; `/api/bars` cần header `Authorization: Bearer <token>`;
+  `/ws` tin đầu phải là `{"auth": token}`, sai/bị đá → đóng mã 4001, lý do `kicked|expired|ineligible|invalid|logout`.
+  Lấy IP khách từ header `cf-connecting-ip` (sau Cloudflare Tunnel).
+- `.env`: `EXNESS_CHECK=0` (máy VN) chỉ cho email trong `TEST_EMAILS`; `=1` hỏi Exness thật. Đã thêm 2 dòng này vào .env của người dùng, TEST_EMAILS còn trống.
+- Kiểm tra lại mỗi ngày (chỉ khi EXNESS_CHECK=1): khách nguồn exness hết điều kiện → thu hồi phiên + đá WS. Lượt đầu sau 1 giờ (`RECHECK_FIRST_SEC`).
+- Web: mở file trực tiếp vẫn là demo (giá + đăng nhập giả, hiện dòng "Bản demo"); qua máy chủ = đăng nhập thật, token lưu `vc_token`.
+  Bị đá → về trang đăng nhập kèm lý do, email điền sẵn.
+- Đã thử bằng MT5 giả: đăng nhập, email ngoài danh sách, bị đá khi máy khác vào, đăng nhập lại, đăng xuất, giới hạn số lần — đều đúng.
+
 **Người dùng chọn CÁCH A (2026-11-30):** làm tiếp trên máy, thuê VPS sau.
 Khi chạy thử trên máy: thêm `TEST_EMAILS=` trong .env (danh sách email cho qua, bỏ qua Exness) + biến bật/tắt
 kiểm tra Exness thật (vd `EXNESS_CHECK=0`). Lên VPS ngoài VN thì bật Exness thật và chạy lại check_email.py
@@ -42,11 +54,8 @@ với email khách thật để xác nhận số lot 7 ngày.
 1. (Hoãn tới khi có VPS) Xác nhận check_email.py với email khách thật.
    Người dùng lo ngại an toàn tài khoản IB: đã giải thích code chỉ đọc; khuyên bật 2FA cho rút tiền/đổi ví;
    phương án thay thế là tải CSV thủ công.
-2. Máy chủ: `POST /api/login {email}` → kiểm tra Exness → lưu members (SQLite) → cấp token phiên (1 máy);
-   bảo vệ `/api/bars` và `/ws` bằng token; token cũ → 401 / đóng WS kèm lý do.
-3. Web: bỏ `USE_DEMO_LOGIN`, gửi token, xử lý bị đá ra / hết điều kiện. Bỏ dòng "Bản demo…" ở trang đăng nhập.
-4. Kiểm tra lại toàn bộ members mỗi ngày.
-5. Trang quản trị xem khách (và tải CSV nếu cần).
+2. Người dùng điền email của mình vào `TEST_EMAILS=` trong server/.env rồi chạy thử với MT5 thật.
+3. Trang quản trị xem khách (và tải CSV nếu cần) — chưa làm. Cần chọn cách bảo vệ trang (vd mật khẩu admin trong .env).
 
 **Lưu ý mạng:** DNS nhà mạng VN trả `127.0.0.1` cho my.exnessaffiliates.com (bị chặn). Người dùng KHÔNG muốn đổi DNS máy,
 nên `exness_client.py` tự tra địa chỉ trang Exness qua 1.1.1.1/8.8.8.8 (`EXNESS_DNS` trong .env), vẫn kiểm tra HTTPS đúng tên.

@@ -25,3 +25,9 @@ Desktop.ini
 
 # Tai lieu API Exness tai tu Partner Area (khong dua len GitHub)
 exness-api.json
+
+# Du lieu khach + phien dang nhap (SQLite)
+server/data/
+*.db
+*.db-wal
+*.db-shm
