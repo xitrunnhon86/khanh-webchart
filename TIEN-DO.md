@@ -71,6 +71,10 @@ Người dùng nhờ "làm xịn lên" (dùng skill ui-ux-pro-max + frontend-des
   chip chỉ báo gọn hơn, bảng nổi dạng kính mờ, bỏ emoji làm biểu tượng, chữ hoa toàn bộ trong bảng → chữ thường.
 - Điện thoại: nút ≥44px, chú thích chart tự xuống dòng, không cuộn ngang.
 - Hệ thiết kế ghi ở đầu khối `<style>` trong index.html.
+- Đợt 2 (người dùng dặn GIỮ NGUYÊN mọi chức năng cũ, chỉ thêm): bảng giá 6 mã ở thanh dưới (bấm để đổi mã),
+  chữ chìm "MÃ khung" trên nền chart, vòng tải khi đổi mã/khung, thanh lời/lỗ (1R, MT1, MT2) trong bảng kịch bản.
+  Đã đối chiếu: không mất nút/ID/hàm nào so với bản cũ; đã thử đủ 6 mã, 11 khung, 9 lớp, công cụ vẽ, yêu thích,
+  cảnh báo, chép kịch bản, tua nến, đóng/mở bảng.
 
 ## Giai đoạn 3 (chưa làm): đưa lên mạng
 Tên miền ở Cloudflare, giao diện host trên Cloudflare, VPS Windows nối qua Cloudflare Tunnel (`api.<tên miền>`).

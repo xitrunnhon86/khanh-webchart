@@ -106,7 +106,7 @@ label.f{font-size:14px;color:var(--ink2);font-weight:500}
 .qch{font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .sep{width:1px;height:24px;background:var(--line2)}
 .tfs{display:flex;gap:2px;padding:3px;border-radius:10px;background:var(--panel)}
-.tb{height:34px;min-width:38px;padding:0 9px;border:0;border-radius:7px;background:transparent;color:var(--mute);font-size:13.5px;font-weight:500;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.tb{height:34px;min-width:36px;padding:0 7px;border:0;border-radius:7px;background:transparent;color:var(--mute);font-size:13.5px;font-weight:500;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .tb:hover{color:var(--ink);background:var(--panel2)}
 .tb[aria-pressed=true]{background:var(--gold-soft);color:var(--gold);font-weight:600;box-shadow:inset 0 0 0 1px var(--gold-line)}
 .tools{display:flex;gap:2px}
@@ -195,8 +195,27 @@ label.f{font-size:14px;color:var(--ink2);font-weight:500}
 .apop .del{display:grid;place-items:center;width:32px;min-height:32px;padding:0;font-size:18px;color:var(--mute)}
 .toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:30;border-radius:10px;padding:9px 16px;font-size:13.5px;max-width:calc(100% - 32px);border-color:var(--gold-line);animation:tin .25s var(--ease)}
 @keyframes tin{from{opacity:0;transform:translate(-50%,-6px)}}
+.wl{display:flex;gap:2px;margin-left:4px;padding-left:12px;border-left:1px solid var(--line2)}
+.wl button{display:flex;align-items:baseline;gap:6px;height:24px;padding:0 9px;border:0;border-radius:6px;background:transparent;color:var(--mute);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wl button:hover{background:var(--panel2);color:var(--ink)}
+.wl button[aria-current=true]{background:var(--panel2);color:var(--ink);box-shadow:inset 0 -2px 0 var(--gold)}
+.wl b{font-weight:600;color:var(--ink2)}
+.wl .p{color:var(--ink);transition:color .5s}
+.wl .p.fu{color:var(--up);transition:none}.wl .p.fd{color:var(--down);transition:none}
+.loadr{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:6;display:flex;align-items:center;gap:10px;padding:10px 16px;border-radius:10px;background:rgba(15,19,27,.9);border:1px solid var(--line2);font-size:13px;color:var(--ink2);box-shadow:var(--shadow)}
+.spin2{width:16px;height:16px;border-radius:50%;border:2px solid var(--line2);border-top-color:var(--gold);animation:spin .7s linear infinite}
+.rr{margin:4px 0 2px}
+.rr .bar{position:relative;display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--panel3)}
+.rr .bar i{display:block;height:100%}
+.rr .bar .l{background:var(--down)}.rr .bar .w{background:linear-gradient(90deg,rgba(34,171,148,.55),var(--up))}
+.rr .mk{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink);border-radius:1px}
+.rr .lb{position:relative;height:16px;margin-top:4px;font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums}
+.rr .lb span{position:absolute;top:0;white-space:nowrap}
 .libfail{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);padding:24px;text-align:center}
 
+@media(max-width:1700px){.wl .c{display:none}}
+@media(max-width:1600px){.top .brand span{display:none}.status .clk,.status .attr .lbl{display:none}}
+@media(max-width:1400px){.rtx{display:none}}
 @media(max-width:1180px){.banner{display:none}}
 @media(max-width:1000px){.feats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:880px){
@@ -293,7 +312,7 @@ label.f{font-size:14px;color:var(--ink2);font-weight:500}
     <div class="quote" aria-live="off"><span class="qpx" id="qPx">—</span><span class="qch" id="qCh">—</span></div>
     <span class="sep"></span>
     <div class="tfs" id="tfs" role="group" aria-label="Khung thời gian"></div>
-    <button class="tb" id="replayBtn" type="button" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 18l-7-6 7-6zM20 18l-7-6 7-6z"/></svg>Tua lại nến</button>
+    <button class="tb" id="replayBtn" type="button" aria-pressed="false" title="Tua lại nến"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 18l-7-6 7-6zM20 18l-7-6 7-6z"/></svg><span class="rtx">Tua lại nến</span></button>
     <span class="sep"></span>
     <div class="tools" id="tools" role="toolbar" aria-label="Công cụ chart">
       <button class="ib" type="button" data-act="fav" id="favBtn" aria-pressed="false" title="Đánh dấu mã yêu thích (lên đầu danh sách)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></button>
@@ -323,6 +342,7 @@ label.f{font-size:14px;color:var(--ink2);font-weight:500}
     </div>
     <div class="stage" id="stage">
       <div id="chart"></div>
+      <div class="loadr hidden" id="loadr" role="status"><span class="spin2" aria-hidden="true"></span><span id="loadTxt">Đang tải…</span></div>
       <canvas id="ov"></canvas>
       <div class="legend" id="legend"></div>
       <div class="banner glass" id="banner"><button class="x" type="button" data-close="banner" aria-label="Đóng">×</button></div>
@@ -347,6 +367,7 @@ label.f{font-size:14px;color:var(--ink2);font-weight:500}
   </div>
   <div class="status">
     <span class="live"><span class="ldot"></span><span id="liveTxt">Trực tiếp · dữ liệu mô phỏng</span></span>
+    <span class="wl" id="wl" role="group" aria-label="Bảng giá các mã"></span>
     <span class="spacer"></span>
     <span>Nến đóng sau <b id="cd">—</b></span>
     <span id="clock" class="clk"></span>
@@ -543,13 +564,18 @@ function setSeries(fit){
   l20.setData(ln(S.A.e20));l34.setData(ln(S.A.e34));l89.setData(ln(S.A.e89));
   applyLayers(); computePlan();
   if(fit) chart.timeScale().setVisibleLogicalRange({from:b.length-150,to:b.length+34});
+  chart.applyOptions({watermark:{visible:true,text:`${S.sym}  ${S.tf}`,color:'rgba(232,235,241,.035)',fontSize:72,fontFamily:'Be Vietnam Pro, system-ui, sans-serif',fontStyle:'700',horzAlign:'center',vertAlign:'center'}});
   renderLegend();renderPanels();
 }
+function setLoading(on){clearTimeout(setLoading.h);
+  if(on){setLoading.h=setTimeout(()=>{$('loadTxt').textContent=`Đang tải ${S.sym} ${S.tf}…`;$('loadr').classList.remove('hidden')},150)}
+  else $('loadr').classList.add('hidden')}
 async function loadAll(fit=true){
-  const key=dkey();let bars;
-  try{bars=await loadBars(S.sym,S.tf)}catch(e){if(e.auth)return;
+  const key=dkey();let bars;setLoading(true);
+  try{bars=await loadBars(S.sym,S.tf)}catch(e){if(dkey()===key&&e.auth)setLoading(false);if(e.auth)return;
     setLiveTxt('Đang tải lại dữ liệu…');setTimeout(()=>{if(dkey()===key)loadAll(fit)},3000);return}
   if(dkey()!==key) return; // người dùng đã đổi mã/khung trong lúc chờ
+  setLoading(false);
   S.full=bars;S.loadedKey=key;
   if(!USE_DEMO){srv=null;wsSub();if(!isFinite(live[S.sym])){live[S.sym]=S.full.at(-1).close;dayOpen[S.sym]=live[S.sym]}}
   S.cut=null;setSeries(fit);computeMTF();renderTop();renderFav();renderAlertLines();
@@ -597,6 +623,12 @@ function renderLegend(){
   $('legend').innerHTML=`<div><span class="mute">${S.sym} · ${S.tf}</span><span>${d}</span><span>O <b class="${cl}">${fmt(q.open)}</b></span><span>H <b class="${cl}">${fmt(q.high)}</b></span><span>L <b class="${cl}">${fmt(q.low)}</b></span><span>C <b class="${cl}">${fmt(q.close)}</b></span><span class="e">KL ${q.volume.toLocaleString('en-US')}</span></div>`+
     (S.on.ema?`<div class="e"><span class="mute">EMA(20,34,89)</span><span style="color:${C.gold}">EMA20 ${fmt(A.e20[i])}</span><span style="color:${C.blue}">EMA34 ${fmt(A.e34[i])}</span><span style="color:${C.mag}">EMA89 ${fmt(A.e89[i])}</span></div>`:'');
 }
+function rrBar(P){
+  if(!isFinite(P.r1)||!isFinite(P.r2)||P.r2<=0) return '';
+  const tot=1+P.r2, risk=Math.max(8,100/tot), k=(100-risk)/P.r2, m1=risk+P.r1*k;
+  return `<div class="rr" aria-label="Tỉ lệ lời lỗ: mục tiêu 1 ${P.r1.toFixed(1)}R, mục tiêu 2 ${P.r2.toFixed(1)}R"><div class="bar"><i class="l" style="width:${risk}%"></i><i class="w" style="width:${100-risk}%"></i><span class="mk" style="left:calc(${m1}% - 1px)"></span></div>
+    <div class="lb" aria-hidden="true"><span style="left:0">Lỗ 1R</span>${m1<74?`<span style="left:${m1}%;transform:translateX(-50%)">MT1 ${P.r1.toFixed(1)}R</span>`:''}<span style="right:0">MT2 ${P.r2.toFixed(1)}R</span></div></div>`;
+}
 function renderPanels(){
   if(!S.A||!S.P) return;
   const A=S.A,P=S.P,m=S.mtf,x=symOf(S.sym);
@@ -621,6 +653,7 @@ function renderPanels(){
       <tr><td><span class="dot" style="background:${C.up}"></span>Mục tiêu 1</td><td>${fmt(P.t1)}</td><td>${P.r1.toFixed(1)}R</td></tr>
       <tr><td><span class="dot" style="background:${C.up}"></span>Mục tiêu 2</td><td>${fmt(P.t2)}</td><td>${P.r2.toFixed(1)}R</td></tr>
     </table>
+    ${rrBar(P)}
     <p>${P.inZone?'Giá đang trong vùng: chờ nến xác nhận rồi mới vào.':'Chờ nến từ chối tại vùng, hoặc phá vùng rồi test lại.'}</p>`;
 }
 
@@ -763,6 +796,7 @@ function tick(){
     const left=Math.max(0,q.time+tf-now);$('cd').textContent=left>=3600?`${Math.floor(left/3600)}:${String(Math.floor(left%3600/60)).padStart(2,'0')}:${String(left%60).padStart(2,'0')}`:`${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;
     updateQuote();
     if(!$('symPop').classList.contains('hidden')) renderSymPop(false);
+    renderWL();
   }
   checkAlerts();
   const off=-new Date().getTimezoneOffset()/60;$('clock').textContent=new Date().toLocaleTimeString('vi-VN',{hour12:false})+` (GMT${off>=0?'+':''}${off})`;
@@ -865,6 +899,16 @@ $('replayBtn').addEventListener('click',()=>S.cut==null?replayStart():replayStop
 $('rpBack').addEventListener('click',()=>replayStep(-1));$('rpFwd').addEventListener('click',()=>replayStep(1));
 $('rpPlay').addEventListener('click',replayPlay);$('rpExit').addEventListener('click',replayStop);
 $('symBtn').addEventListener('click',e=>{e.stopPropagation();$('alertPop').classList.add('hidden');const p=$('symPop');if(p.classList.toggle('hidden'))return;renderSymPop()});
+function renderWL(){
+  const wl=$('wl');
+  if(!wl.childElementCount) wl.innerHTML=SYMBOLS.map(x=>`<button type="button" data-sym="${x.s}" title="${esc(x.d)}"><b>${x.s}</b><span class="p"></span><span class="c"></span></button>`).join('');
+  for(const btn of wl.children){const x=symOf(btn.dataset.sym),p=live[x.s],ch=(p/dayOpen[x.s]-1)*100,pe=btn.children[1],ce=btn.children[2],t=fmt(p,x.dp);
+    btn.setAttribute('aria-current',x.s===S.sym);
+    if(pe.textContent!==t){const prev=+pe.dataset.v;if(pe.textContent&&isFinite(prev)&&isFinite(p)&&p!==prev){pe.classList.remove('fu','fd');void pe.offsetWidth;pe.classList.add(p>prev?'fu':'fd');setTimeout(()=>pe.classList.remove('fu','fd'),350)}
+      pe.dataset.v=p;pe.textContent=t}
+    ce.textContent=isFinite(ch)?`${ch>=0?'+':''}${ch.toFixed(2)}%`:'';ce.className='c '+(ch>=0?'up':'down')}
+}
+$('wl').addEventListener('click',e=>{const b=e.target.closest('[data-sym]');if(!b||b.dataset.sym===S.sym)return;if(S.cut!=null)replayStop();S.sym=b.dataset.sym;ls.set('sym',S.sym);S.pend=null;loadAll();renderWL()});
 $('symPop').addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-sym]');if(!b)return;if(S.cut!=null)replayStop();S.sym=b.dataset.sym;ls.set('sym',S.sym);$('symPop').classList.add('hidden');S.pend=null;loadAll()});
 document.addEventListener('click',()=>{$('symPop').classList.add('hidden');$('alertPop').classList.add('hidden')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('symPop').classList.add('hidden');$('alertPop').classList.add('hidden');S.pend=null;setTool('cursor')}
