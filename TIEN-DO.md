@@ -7,6 +7,8 @@
 - Trong giai đoạn đã duyệt: cứ làm, chạy thử, commit rồi báo. Hỏi trước khi sang giai đoạn mới hoặc đổi giao diện.
 - Mật khẩu chỉ để trong `server/.env` (không commit, không mở đọc, không bảo dán vào chat).
 - Git: `C:\Program Files\Git\cmd\git.exe` (chưa có trong PATH). Commit sau mỗi bước chạy được.
+- GitHub: https://github.com/xitrunnhon86/khanh-webchart (nhánh main, remote `origin`; push lần đầu 2026-12-03).
+  Kho đang CÔNG KHAI lúc push; đã khuyên người dùng chuyển sang riêng tư.
 
 ## Đã xong — Giai đoạn 1: giá thật từ MT5 (chạy trên máy người dùng)
 - `server/main.py` (FastAPI): `GET /api/bars?symbol=&tf=&count=`, `GET /api/health`, WebSocket `/ws` đẩy giá 0.5s (+2 nến cuối của mã/khung khách đang xem, gửi `{"sub":{"symbol","tf"}}`).
