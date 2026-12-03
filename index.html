@@ -90,10 +90,10 @@ label.f{font-size:14px;color:var(--ink2);font-weight:500}
 
 /* ================= TERMINAL ================= */
 #app{height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;background:var(--bg)}
-.top{display:flex;align-items:center;gap:8px;height:56px;padding:0 10px;border-bottom:1px solid var(--line);background:var(--bg2);overflow-x:auto;scrollbar-width:none}
+.top{display:flex;align-items:center;gap:6px;height:56px;padding:0 10px;border-bottom:1px solid var(--line);background:var(--bg2);overflow-x:auto;scrollbar-width:none}
 .top::-webkit-scrollbar,.chips::-webkit-scrollbar,.status::-webkit-scrollbar{display:none}
 .top>*{flex:none}.top>.spacer{flex:1}
-.top .brand{padding:0 6px 0 2px}
+.top .brand{padding:0 6px 0 2px;gap:8px;font-size:14px}
 .symbtn{display:flex;align-items:center;gap:10px;height:42px;padding:0 10px 0 12px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);text-align:left}
 .symbtn:hover{border-color:#3a4358;background:var(--panel2)}
 .symbtn .nm{display:grid;line-height:1.15}
@@ -214,8 +214,9 @@ label.f{font-size:14px;color:var(--ink2);font-weight:500}
 .libfail{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);padding:24px;text-align:center}
 
 @media(max-width:1700px){.wl .c{display:none}}
-@media(max-width:1600px){.top .brand span{display:none}.status .clk,.status .attr .lbl{display:none}}
-@media(max-width:1400px){.rtx{display:none}}
+@media(max-width:1600px){.rtx,.ava{display:none}.status .clk,.status .attr .lbl{display:none}}
+@media(max-width:1460px){.tb{padding:0 5px;min-width:32px}.ib{width:32px}}
+@media(max-width:1320px){.top .sep{display:none}.top{padding:0 8px}.quote{padding:0 4px 0 2px}}
 @media(max-width:1180px){.banner{display:none}}
 @media(max-width:1000px){.feats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:880px){
@@ -453,7 +454,7 @@ if(!USE_DEMO) SYMBOLS.forEach(x=>{live[x.s]=NaN;dayOpen[x.s]=NaN});
 let ws=null, wsTry=0, srv=null;
 const setLiveTxt=t=>{const el=$('liveTxt');if(el&&el.textContent!==t)el.textContent=t};
 function wsSub(){if(ws&&ws.readyState===1)ws.send(JSON.stringify({sub:{symbol:S.sym,tf:S.tf}}))}
-const WS_KICK={kicked:'Tài khoản đã đăng nhập ở máy khác.',expired:'Phiên đăng nhập đã hết hạn, mời đăng nhập lại.',ineligible:'Tài khoản không còn đủ điều kiện xem chart.',invalid:'Mời đăng nhập lại.'};
+const WS_KICK={kicked:'Tài khoản đã đăng nhập ở máy khác.',expired:'Phiên đăng nhập đã hết hạn, mời đăng nhập lại.',ineligible:'Tài khoản không còn đủ điều kiện xem chart.',admin:'Tài khoản đã được quản trị viên đăng xuất.',invalid:'Mời đăng nhập lại.'};
 let wsOn=false;   // false = đã đăng xuất / bị đá, không tự kết nối lại
 function startLive(){
   if(USE_DEMO||ws||!token) return;
