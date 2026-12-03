@@ -56,7 +56,11 @@ với email khách thật để xác nhận số lot 7 ngày.
    phương án thay thế là tải CSV thủ công.
 2. ✅ (2026-12-03) Người dùng đã điền 1 email vào TEST_EMAILS; chạy với MT5 thật: đăng nhập được, email lạ bị từ chối,
    giá 6 mã nhảy trực tiếp, không lỗi.
-3. Trang quản trị xem khách (và tải CSV nếu cần) — chưa làm. Cần chọn cách bảo vệ trang (vd mật khẩu admin trong .env).
+3. Trang quản trị — ĐANG DỞ, người dùng bảo "làm sau" (2026-12-03).
+   Đã xong phía máy chủ (chưa thử): `ADMIN_PASSWORD` trong .env (trống = tắt), `POST /api/admin/login`,
+   `GET /api/admin/members` (khách + thống kê + đang xem), `GET /api/admin/members.csv`, `POST /api/admin/kick {email}`
+   (lý do đá "admin"), route `/admin` phát `admin.html`.
+   CÒN LẠI: viết `admin.html` (cùng giao diện index), chạy thử, hướng dẫn người dùng đặt mật khẩu.
 
 **Lưu ý mạng:** DNS nhà mạng VN trả `127.0.0.1` cho my.exnessaffiliates.com (bị chặn). Người dùng KHÔNG muốn đổi DNS máy,
 nên `exness_client.py` tự tra địa chỉ trang Exness qua 1.1.1.1/8.8.8.8 (`EXNESS_DNS` trong .env), vẫn kiểm tra HTTPS đúng tên.

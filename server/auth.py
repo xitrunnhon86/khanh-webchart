@@ -107,6 +107,19 @@ class AuthDB:
             return Session(email, "expired")
         return Session(email, "ok")
 
+    def active_sessions(self) -> dict[str, dict]:
+        """email -> phiên còn hiệu lực mới nhất (token, giờ tạo, ip, trình duyệt)."""
+        now = int(time.time())
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT email, token, created, ip, ua FROM sessions WHERE revoked='' AND expires>? ORDER BY created",
+                (now,)).fetchall()
+        return {r[0]: {"token": r[1], "created": r[2], "ip": r[3], "ua": r[4]} for r in rows}
+
+    def logins_since(self, ts: int) -> int:
+        with self._lock:
+            return self._db.execute("SELECT COUNT(*) FROM sessions WHERE created>=?", (ts,)).fetchone()[0]
+
     def revoke(self, token: str, why: str = "logout"):
         with self._lock:
             self._db.execute("UPDATE sessions SET revoked=? WHERE token=? AND revoked=''", (why, token))

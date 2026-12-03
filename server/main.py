@@ -3,17 +3,21 @@
 Chạy thử:  .venv\\Scripts\\python.exe -m uvicorn main:app --port 8000
 """
 import asyncio
+import csv
+import io
 import logging
 import os
 import re
+import secrets
 import time
+from datetime import datetime, timedelta, timezone
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 
 from auth import AuthDB, RateLimit, exness_enabled, test_emails
@@ -44,6 +48,7 @@ DATA.mkdir(exist_ok=True)
 db = AuthDB(DATA / "members.db")
 exness: ExnessClient | None = None
 login_limit = RateLimit(int(os.getenv("LOGIN_PER_10MIN", "10")), 600)
+VN_TZ = timezone(timedelta(hours=7))
 EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
 
 # Bộ nhớ đệm ngắn để nhiều người mở cùng chart không hỏi MT5 liên tục
@@ -173,6 +178,7 @@ AUTH_MSG = {
     "kicked": "Tài khoản đã đăng nhập ở máy khác.",
     "expired": "Phiên đăng nhập đã hết hạn, mời đăng nhập lại.",
     "ineligible": "Tài khoản không còn đủ điều kiện xem chart.",
+    "admin": "Tài khoản đã được quản trị viên đăng xuất.",
     "invalid": "Mời đăng nhập lại.",
 }
 
@@ -243,6 +249,103 @@ async def logout(request: Request):
         await asyncio.to_thread(db.revoke, tok, "logout")
         await kick([tok], "logout")
     return {"ok": True}
+
+
+# ================= quản trị =================
+# Mật khẩu ở ADMIN_PASSWORD trong .env; để trống = tắt trang quản trị.
+admin_tokens: dict[str, float] = {}  # token -> hết hạn (mất khi tắt máy chủ, đăng nhập lại là được)
+admin_limit = RateLimit(5, 600)
+ADMIN_HOURS = 12
+
+
+def require_admin(request: Request):
+    tok = bearer(request)
+    exp = admin_tokens.get(tok) if tok else None
+    if not exp or exp < time.time():
+        admin_tokens.pop(tok, None)
+        raise HTTPException(401, "Mời đăng nhập quản trị.")
+
+
+class AdminLoginIn(BaseModel):
+    password: str
+
+
+@app.post("/api/admin/login")
+def admin_login(body: AdminLoginIn, request: Request):
+    pw = os.getenv("ADMIN_PASSWORD", "")
+    if not pw:
+        raise HTTPException(403, "Trang quản trị đang tắt. Điền ADMIN_PASSWORD trong server\\.env rồi bật lại máy chủ.")
+    if not admin_limit.allow(client_ip(request)):
+        raise HTTPException(429, "Sai quá nhiều lần, đợi 10 phút rồi thử lại.")
+    if not secrets.compare_digest(body.password.encode(), pw.encode()):
+        logging.getLogger("admin").warning("Sai mật khẩu quản trị từ %s", client_ip(request))
+        raise HTTPException(401, "Sai mật khẩu.")
+    now = time.time()
+    for t, e in list(admin_tokens.items()):
+        if e < now:
+            admin_tokens.pop(t, None)
+    tok = secrets.token_urlsafe(32)
+    admin_tokens[tok] = now + ADMIN_HOURS * 3600
+    return {"ok": True, "token": tok}
+
+
+def _members_view() -> dict:
+    members = db.members()
+    active = db.active_sessions()
+    online_tokens = set(ws_tokens.values())
+    now = int(time.time())
+    for m in members:
+        s = active.get(m["email"])
+        m["session"] = {k: s[k] for k in ("created", "ip", "ua")} if s else None
+        m["online"] = bool(s and s["token"] in online_tokens)
+    start_day = now - (now + 7 * 3600) % 86400  # 0h giờ Việt Nam hôm nay
+    return {
+        "members": members,
+        "stats": {
+            "total": len(members),
+            "eligible": sum(1 for m in members if m["eligible"]),
+            "online": sum(1 for m in members if m["online"]),
+            "logins_today": db.logins_since(start_day),
+        },
+        "config": {"exness_check": exness_enabled(), "min_lots": float(os.getenv("MIN_LOTS", "0.1")),
+                   "lookback_days": int(os.getenv("LOOKBACK_DAYS", "7"))},
+        "now": now,
+    }
+
+
+@app.get("/api/admin/members", dependencies=[Depends(require_admin)])
+async def admin_members():
+    return await asyncio.to_thread(_members_view)
+
+
+@app.get("/api/admin/members.csv", dependencies=[Depends(require_admin)])
+async def admin_csv():
+    v = await asyncio.to_thread(_members_view)
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    fmt_t = lambda t: datetime.fromtimestamp(t, VN_TZ).strftime("%Y-%m-%d %H:%M") if t else ""
+    w.writerow(["Email", "Đủ điều kiện", "Lý do", "Nguồn", "Lot gần nhất", "Client UID",
+                "Lần đầu", "Kiểm tra lần cuối", "Đăng nhập lần cuối", "Đang xem", "IP phiên"])
+    for m in v["members"]:
+        w.writerow([m["email"], "Có" if m["eligible"] else "Không", m["reason"], m["source"], m["volume_lots"],
+                    m["client_uid"], fmt_t(m["first_seen"]), fmt_t(m["checked_at"]), fmt_t(m["last_login"]),
+                    "Có" if m["online"] else "", (m["session"] or {}).get("ip", "")])
+    name = f"khach-{datetime.now(VN_TZ):%Y%m%d-%H%M}.csv"
+    return Response("﻿" + buf.getvalue(), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
+class KickIn(BaseModel):
+    email: str
+
+
+@app.post("/api/admin/kick", dependencies=[Depends(require_admin)])
+async def admin_kick(body: KickIn):
+    email = body.email.strip().lower()
+    toks = await asyncio.to_thread(db.revoke_email, email, "admin")
+    await kick(toks, "admin")
+    logging.getLogger("admin").info("Quản trị đăng xuất %s (%d phiên)", email, len(toks))
+    return {"ok": True, "sessions": len(toks)}
 
 
 @app.get("/api/bars")
@@ -316,3 +419,7 @@ if os.getenv("SERVE_FRONTEND") == "1":
     @app.get("/", include_in_schema=False)
     def index():
         return FileResponse(INDEX)
+
+    @app.get("/admin", include_in_schema=False)
+    def admin_page():
+        return FileResponse(HERE.parent / "admin.html")
