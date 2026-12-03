@@ -83,9 +83,30 @@ Người dùng nhờ "làm xịn lên" (dùng skill ui-ux-pro-max + frontend-des
   Đã đối chiếu: không mất nút/ID/hàm nào so với bản cũ; đã thử đủ 6 mã, 11 khung, 9 lớp, công cụ vẽ, yêu thích,
   cảnh báo, chép kịch bản, tua nến, đóng/mở bảng.
 
-## Giai đoạn 3 (chưa làm): đưa lên mạng
-Tên miền ở Cloudflare, giao diện host trên Cloudflare, VPS Windows nối qua Cloudflare Tunnel (`api.<tên miền>`).
-Chưa chốt: tên miền, ngân sách VPS.
+- Sau đó người dùng hỏi "tên KN TRADING CHART đâu rồi": đã sửa, tên luôn hiện trên thanh trên ở máy tính
+  (chỉ ẩn trên điện thoại như bản gốc). Vừa 1 hàng ở 1280px và 1440px.
+
+## Giai đoạn 3 (đang chuẩn bị): đưa lên mạng
+Kế hoạch: tên miền mua ở Cloudflare, giao diện host trên Cloudflare Pages (miễn phí), VPS Windows ở nước ngoài
+(Singapore, ≥2 nhân/4GB) chạy MT5 + máy chủ, nối qua Cloudflare Tunnel.
+
+**Tình hình tên miền (2026-12-03):** người dùng đang mua trên Cloudflare (đã có tài khoản Cloudflare).
+- `kntrading.com` ĐÃ CÓ NGƯỜI KHÁC MUA (từ 2003, hạn 2027) — đừng gợi ý lại. Người dùng suýt "Kết nối tên miền" với nó
+  (màn hình đó chỉ dành cho tên miền đã sở hữu; muốn mua phải vào Domain Registration → Register Domains).
+- Cloudflare báo giá: kntrading.org 8.50$ (gia hạn 11.20$), kntrading.app 8.20$ (gia hạn 14.20$), kntrading.io 32$ (đắt).
+- Tra RDAP thấy còn trống lúc đó: kntradingchart.com, knchart.com, kntradingvn.com, kntradechart.com, knchartvip.com.
+- Đã khuyên: `kntrading.app` (gọn) hoặc `kntradingchart.com` (.com quen, rẻ đều). CHỜ người dùng mua và báo tên.
+
+**Địa chỉ dự kiến** (người dùng thích kiểu `vip.thangnosd.com/chart/` của người khác):
+- `vip.<tên miền>` (hoặc `/chart/`) = trang chart cho khách; `api.<tên miền>` = máy chủ giá MT5; tên miền gốc để trống
+  hoặc làm trang giới thiệu/link mở tài khoản Exness. Tên miền con tạo miễn phí trên Cloudflare.
+- Khi có tên miền: sửa `API_BASE` trong index.html (đang là 'https://api.ten-mien-cua-ban.com'), ALLOWED_ORIGINS trong .env.
+
+**Đã loại:** Railway (chỉ chạy Linux, không chạy được MT5). Không dùng các dịch vụ host Linux cho máy chủ giá.
+
+**Bước tiếp:** (1) người dùng mua tên miền; (2) gợi ý nhà cho thuê VPS Windows + cấu hình/giá, người dùng thuê;
+(3) Claude viết hướng dẫn cài VPS từng bước, Cloudflare Tunnel, đưa index.html lên Pages; (4) bật EXNESS_CHECK=1,
+thử check_email.py với email khách thật.
 
 ## Ý tưởng sau này
 Chỉ báo: VGT, Biên, Plan ngày, Scalping, PK RSI, VP ngày; cảnh báo giá gửi qua Telegram; bỏ số lẻ BTCUSD/US30 cho thanh giá gọn (người dùng chưa chốt).
